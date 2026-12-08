@@ -11,6 +11,7 @@ Used by: export_scene.py, nuscenes_tables/
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -34,6 +35,7 @@ class SceneContext:
     calibs: list[FaceCalibration]
     agent_state: pd.DataFrame               # AGENT_STATE_COLUMNS
     roles: dict[int, str]                   # actor id -> raw role
+    scene_dir: Path                         # raw scene folder
     visibility: pd.DataFrame | None = None  # VISIBILITY_COLUMNS
     files: dict[tuple[int, str], str] = field(default_factory=dict)  # (frame, channel) -> relative path
 

@@ -119,3 +119,14 @@ def run_scene(scene: str, fmt: str, runners: Runners, tables: dict[str, pd.DataF
         check_graph_recall(graphs, cfgs.caching.risky_recall_min, f"{scene}/{fmt}/{rule}")
         recall[rule] = graph_recall(graphs)
     return recall
+
+
+def run_scenes(scenes: list[str], fmt: str, runners: Runners, ctx: tuple[Stage2Configs, PathsConfig]) -> dict[str, dict[str, float]]:
+    """
+    Stage 2 for several scenes of one format (loads the dataset tables once).
+
+    Returns:
+        scene -> edge rule -> graph recall of risky pairs.
+    """
+    tables = load_dataset_tables(ctx[1])
+    return {scene: run_scene(scene, fmt, runners, tables, ctx) for scene in scenes}

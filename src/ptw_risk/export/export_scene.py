@@ -88,7 +88,7 @@ def build_context(scene: RawScene, split: str, deps: ExportDeps) -> SceneContext
         t_us=[int(round(f["t_s"] * US_PER_S)) for f in frames], poses=ego_poses(scene, frames),
         calibs=face_calibrations(scene.meta, deps.cfg),
         agent_state=agent_table.build_agent_state(scene, frames, deps.categories, deps.cfg, scene_tok),
-        roles=actor_roles(frames))
+        roles=actor_roles(frames), scene_dir=scene.scene_dir)
 
 
 def agent_tokens(ctx: SceneContext) -> dict[int, str]:
@@ -102,7 +102,7 @@ def export_faces(ctx: SceneContext, deps: ExportDeps) -> None:
     tokens, vis_rows = agent_tokens(ctx), []
     for frame, sample_tok in zip(ctx.frames, ctx.sample_toks):
         for calib in ctx.calibs:
-            job = FaceJob(Path(ctx.meta["_scene_dir"]), ctx.scene_name, int(frame["frame"]), sample_tok, calib)
+            job = FaceJob(ctx.scene_dir, ctx.scene_name, int(frame["frame"]), sample_tok, calib)
             out = export_face(job, deps.data_root, tokens, ctx.ego_actor_id, deps.cfg)
             record_files(ctx, job, out.rgb_rel, out.inst_rel)
             vis_rows += out.visibility
@@ -182,7 +182,6 @@ def export_scene(scene_dir: Path, split: str, deps: ExportDeps) -> dict[str, lis
         Table name -> rows of this scene for the nuScenes JSON tables.
     """
     scene = read_raw_scene(scene_dir)
-    scene.meta["_scene_dir"] = str(scene.scene_dir)
     ctx = build_context(scene, split, deps)
     export_faces(ctx, deps)
     layers = load_map_layers(scene.scene_dir, scene.meta["town"], deps.cfg)
