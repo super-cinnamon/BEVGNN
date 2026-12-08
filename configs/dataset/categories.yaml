@@ -1,16 +1,18 @@
 # Fine classes -> Qwen-Drive class -> COCO id (spec §3.2, §6.3 category_map).
 # The order of `fine_classes` defines class indices everywhere (class head, graphs, metrics).
-# qwen_class: name of the closest class of the released Qwen-Drive detection layer
-#             (verify the released class list, spec §22).
+# qwen_class: closest class of the released Qwen-Drive 7-class detection layer
+#             (vehicle, czone_sign, bicycle, generic_object, pedestrian, traffic_cone,
+#             barrier). It has no motorcycle class: two-wheelers map to bicycle, which is
+#             also the row the new class layer is initialised from (perception/qwen_drive.yaml).
 # coco_id:    COCO category id used by the YOLO tracker (person 1, bicycle 2, car 3,
 #             motorcycle 4, bus 6, truck 8).
 fine_classes:
-  - {name: car,        qwen_class: car,        coco_id: 3}
-  - {name: van,        qwen_class: car,        coco_id: 3}
-  - {name: truck,      qwen_class: truck,      coco_id: 8}
-  - {name: bus,        qwen_class: bus,        coco_id: 6}
-  - {name: motorcycle, qwen_class: motorcycle, coco_id: 4}
-  - {name: scooter,    qwen_class: motorcycle, coco_id: 4}
+  - {name: car,        qwen_class: vehicle,    coco_id: 3}
+  - {name: van,        qwen_class: vehicle,    coco_id: 3}
+  - {name: truck,      qwen_class: vehicle,    coco_id: 8}
+  - {name: bus,        qwen_class: vehicle,    coco_id: 6}
+  - {name: motorcycle, qwen_class: bicycle,    coco_id: 4}
+  - {name: scooter,    qwen_class: bicycle,    coco_id: 4}
   - {name: bicycle,    qwen_class: bicycle,    coco_id: 2}
   - {name: pedestrian, qwen_class: pedestrian, coco_id: 1}
 

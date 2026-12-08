@@ -10,7 +10,6 @@ Used by: model/risk_model.py
 """
 from __future__ import annotations
 
-import torch
 from torch import Tensor, nn
 
 

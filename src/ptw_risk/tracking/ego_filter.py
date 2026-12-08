@@ -11,7 +11,7 @@ that failures of the learned "self" recognition stay measurable.
 
 Inputs : boxes [N, 4] (pixels) or MOT DataFrames, ego mask [H, W], 3D centres [N, 2] (m, ego)
 Outputs: overlap fractions, keep masks, filtered DataFrames
-Used by: run_tracker.py (post-filter), caching/, evaluation/ego_metrics.py
+Used by: caching/ (optional post-filter of MOT rows and 3D queries), evaluation/ego_metrics.py
 """
 from __future__ import annotations
 

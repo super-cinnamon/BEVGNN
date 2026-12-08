@@ -73,6 +73,12 @@ class YoloFinetuneConfig:
     min_visible_px: int
     ego_mask_values: dict[str, int]
     panorama_formats: list[str]
+    formats: list[str]
+    condition: str
+    formats_subdir: str
+    tables_subdir: str
+    dataset_subdir: str
+    runs_subdir: str
 
 
 def load_tracker_config(path: str = "tracking/tracker.yaml") -> TrackerConfig:

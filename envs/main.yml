@@ -16,5 +16,6 @@ dependencies:
       - torch_geometric
       - motmetrics
       - pytest
+      - peft             # Stage 1b LoRA only
       - carla==0.9.15     # must match the CARLA server version in configs/carla/world.yaml
       - -e ..

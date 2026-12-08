@@ -69,17 +69,7 @@ depth:
   pixel_stride: 16                  # ViT patch size: one frustum column per patch
   eps_m: 1.0e-5                     # points closer than this are "behind" the camera
 
-# View tags (ordinary text tokens in the prompt, spec §9.1).
-view_tags:
-  front: "<FRONT VIEW>"
-  front-left: "<FRONT LEFT VIEW>"
-  front-right: "<FRONT RIGHT VIEW>"
-  left: "<LEFT VIEW>"
-  right: "<RIGHT VIEW>"
-  back-left: "<BACK LEFT VIEW>"
-  back-right: "<BACK RIGHT VIEW>"
-  back: "<BACK VIEW>"
-  panorama: "<PANORAMA VIEW>"
+# View tags come with each format's views (configs/formats/*.yaml, formats/virtual_sensors.py).
 
 # Where the wrapper finds its data (relative to paths.data_root / nuscenes_root / weights_root).
 data:

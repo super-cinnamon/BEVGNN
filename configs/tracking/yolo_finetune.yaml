@@ -14,3 +14,10 @@ min_visible_px: 50                   # skip instances with fewer visible pixels
 ego_mask_values: {ego_vehicle: 1, ego_rider: 2}
 # Formats whose images are panoramas: boxes crossing the seam are split in two.
 panorama_formats: [equirect]
+# Source frames (formats/run.py layout) and outputs.
+formats: [nuscenes6, cube4, wide4, equirect]
+condition: budget
+formats_subdir: formats             # under paths.data_root
+tables_subdir: v2.0                 # instance / category tables (actor id -> class)
+dataset_subdir: yolo_dataset        # under paths.cache_root
+runs_subdir: yolo_finetune          # under paths.runs_root

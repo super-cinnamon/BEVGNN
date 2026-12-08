@@ -16,7 +16,6 @@ import dataclasses
 from pathlib import Path
 from typing import Iterable
 
-import numpy as np
 import torch
 from torch import nn
 

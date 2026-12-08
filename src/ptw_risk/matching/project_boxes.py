@@ -18,7 +18,7 @@ import numpy as np
 
 from ptw_risk.common.geometry.boxes3d import box_corners
 from ptw_risk.common.geometry.equirect import project_points_equirect, unwrap_u_span
-from ptw_risk.common.records import BOX_COS, BOX_H, BOX_L, BOX_SIN, BOX_W, BOX_X, BOX_Z
+from ptw_risk.common.records import BOX_COS, BOX_H, BOX_SIN, BOX_W, BOX_X, BOX_Z
 
 
 def box10_corners(box: np.ndarray) -> np.ndarray:

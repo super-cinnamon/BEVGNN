@@ -1,7 +1,6 @@
 """Spec §21 numbers on the reference scene: closest approach and edge counts per rule."""
 from dataclasses import replace
 
-import numpy as np
 import pytest
 import torch
 

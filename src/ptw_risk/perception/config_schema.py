@@ -72,7 +72,6 @@ class QwenDriveConfig:
     official_map_classes: list[str]
     map_class_to_ours: dict[str, str]
     depth: DepthConfig
-    view_tags: dict[str, str]
     data: DataLayoutConfig
 
 

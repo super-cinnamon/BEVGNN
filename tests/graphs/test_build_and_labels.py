@@ -1,9 +1,7 @@
 """build_graph + label_transfer on the reference scene."""
 from dataclasses import replace
 
-import numpy as np
 import pandas as pd
-import torch
 from torch_geometric.data import Batch
 
 from ptw_risk.common.schemas import ACTION_COLUMNS, PAIR_LABEL_COLUMNS
