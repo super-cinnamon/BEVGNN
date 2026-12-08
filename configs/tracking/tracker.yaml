@@ -18,3 +18,13 @@ timeout_s: 7200
 ego_filter:
   mask_overlap_max: 0.5              # drop 2D detections covered more than this by the ego mask
   ego_radius_m: 1.5                  # drop 3D detections closer than this to the ego origin
+use_finetuned_detector: true         # false = the tracker's original yolo12n.pt (M6 "before")
+# Equirect frames of a scene, as written by formats/run.py:
+# <data_root>/<formats_subdir>/<format>/<condition>/IMG_<VIEW>/<scene>__CUBE_F__<frame>.jpg
+frames:
+  formats_subdir: formats
+  format: equirect
+  condition: budget
+  view: panorama
+  scene_glob: "{scene}__*.jpg"
+  raw_output_subdir: tracks_raw      # under paths.cache_root

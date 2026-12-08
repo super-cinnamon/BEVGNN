@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ptw_risk.common.io import ext_store
+
 
 def perception_cache_path(cache_root: Path, fmt: str, model_ver: str, scene: str) -> Path:
     """Perception cache file of a scene."""
@@ -40,6 +42,6 @@ def graph_cache_path(graph_root: Path, fmt: str, model_ver: str, rule: str, scen
     return Path(graph_root) / fmt / model_ver / rule / f"{scene}.pt"
 
 
-def ext_table_path(data_root: Path, table: str) -> Path:
-    """Parquet extension table of the dataset (spec §6.1: <DATA_ROOT>/ext/<table>.parquet)."""
-    return Path(data_root) / "ext" / f"{table}.parquet"
+def ext_table_path(data_root: Path, table: str, scene: str) -> Path:
+    """One scene's partition of an extension table (common/io/ext_store.py)."""
+    return ext_store.ext_table_path(data_root, table, scene)

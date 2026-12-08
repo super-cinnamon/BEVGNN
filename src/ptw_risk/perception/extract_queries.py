@@ -140,3 +140,15 @@ def extract_frame_queries(run_forward: Any, tap: QueryTap, sample_token: str, nu
     if "states" not in tap.captured or "head" not in tap.captured:
         raise RuntimeError("query tap captured nothing: check decoder_module / head_module paths")
     return build_frame_queries(sample_token, tap.captured, num_classes, map_class_names, cfg)
+
+
+def extract_sample_queries(format_name: str, scene_name: str, sample_token: str) -> FrameQueries:
+    """
+    Stage 2 entry point imported by caching/adapters.py; see perception/inference.py.
+
+    Args:
+        format_name, scene_name, sample_token: which sample to run, in which format.
+    """
+    from ptw_risk.perception.inference import extract_sample_queries as run_inference
+
+    return run_inference(format_name, scene_name, sample_token)

@@ -63,7 +63,7 @@ def write_tables(data_root):
     for name, df in (("agent_state", pd.DataFrame(agents)), ("ego_state", pd.DataFrame(egos)),
                      ("pair_label", pd.DataFrame(pairs)), ("action", pd.DataFrame(actions, columns=ACTION_COLUMNS)),
                      ("lane", pd.DataFrame(lanes, columns=LANE_COLUMNS))):
-        write_table(df, ext_table_path(data_root, name))
+        write_table(df, ext_table_path(data_root, name, SCENE))
 
 
 def fake_perceive(fmt, scene, token):

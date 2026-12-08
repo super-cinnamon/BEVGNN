@@ -6,7 +6,7 @@ import torch
 
 from ptw_risk.common.io.json_io import write_json
 from ptw_risk.common.geometry.rotations import yaw_to_quaternion
-from ptw_risk.perception.dataset import (Stage1Dataset, TableSource, TargetVocab, annotation_to_ego_box,
+from ptw_risk.perception.dataset import (Stage1Dataset, TableSource, TargetVocab, annotation_to_ego_box, load_tables,
                                          mixed_epoch_index, select_keyframes)
 
 
@@ -39,6 +39,7 @@ def test_annotation_to_ego_box_hand_computed():
 
 def write_tables(root):
     q = list(yaw_to_quaternion(0.0))
+    write_json([], root / "calibrated_sensor.json")
     write_json([{"token": f"s{i}", "scene_token": "sc", "timestamp": i, "is_keyframe": i == 0} for i in range(3)],
                root / "sample.json")
     write_json([{"token": f"sd{i}", "sample_token": f"s{i}", "ego_pose_token": f"e{i}"} for i in range(3)],
@@ -57,7 +58,7 @@ def write_tables(root):
 def test_table_source_and_dataset(tmp_path):
     write_tables(tmp_path)
     vocab = TargetVocab({"motorcycle": 4, "ego.motorcycle": 4}, ["cycle.with_rider", "cycle.without_rider"])
-    source = TableSource("carla", tmp_path, vocab, lambda token: [], None, 5)
+    source = TableSource("carla", load_tables(tmp_path), vocab, lambda token: [], None, 5)
     assert len(source) == 1
     sample = source.load(0)
     assert sample.targets.labels.tolist() == [4, 4] and sample.targets.is_ego.tolist() == [False, True]

@@ -17,7 +17,7 @@ from functools import partial
 import pandas as pd
 
 from ptw_risk.caching.adapters import Runners
-from ptw_risk.caching.cache_paths import (ext_table_path, graph_cache_path, matching_cache_path,
+from ptw_risk.caching.cache_paths import (graph_cache_path, matching_cache_path,
                                           perception_cache_path, tracking_cache_path)
 from ptw_risk.caching.config_schema import CachingConfig
 from ptw_risk.caching.gt_inputs import ego_inputs, gt_samples, lane_lookup, sample_labels
@@ -27,8 +27,8 @@ from ptw_risk.caching.run_matching_cache import load_matching_cache, run_matchin
 from ptw_risk.caching.run_perception_cache import load_perception_cache, run_perception_cache
 from ptw_risk.caching.run_tracking_cache import run_tracking_cache
 from ptw_risk.common.config import PathsConfig
+from ptw_risk.common.io.ext_store import read_ext_table
 from ptw_risk.common.io.mot_io import read_mot
-from ptw_risk.common.io.parquet_io import read_table
 from ptw_risk.common.logging_utils import get_logger
 from ptw_risk.common.tokens import scene_token
 from ptw_risk.matching.config_schema import MatchingConfig
@@ -48,9 +48,13 @@ class Stage2Configs:
     n_actions: int
 
 
-def load_dataset_tables(paths: PathsConfig) -> dict[str, pd.DataFrame]:
-    """Read the extension tables Stage 2 needs (<data_root>/ext/<table>.parquet)."""
-    return {name: read_table(ext_table_path(paths.data_root, name)) for name in SCENE_TABLES}
+def load_dataset_tables(paths: PathsConfig, scenes: list[str]) -> dict[str, pd.DataFrame]:
+    """Read the extension tables Stage 2 needs, for the given scenes (common/io/ext_store.py)."""
+    tables = {name: read_ext_table(paths.data_root, name, scenes) for name in SCENE_TABLES}
+    missing = [name for name, df in tables.items() if df is None]
+    if missing:
+        raise FileNotFoundError(f"extension tables missing under {paths.data_root}: {missing}")
+    return tables
 
 
 def scene_tables(tables: dict[str, pd.DataFrame], scene: str) -> dict[str, pd.DataFrame]:
@@ -128,5 +132,5 @@ def run_scenes(scenes: list[str], fmt: str, runners: Runners, ctx: tuple[Stage2C
     Returns:
         scene -> edge rule -> graph recall of risky pairs.
     """
-    tables = load_dataset_tables(ctx[1])
+    tables = load_dataset_tables(ctx[1], scenes)
     return {scene: run_scene(scene, fmt, runners, tables, ctx) for scene in scenes}

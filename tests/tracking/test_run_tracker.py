@@ -23,7 +23,7 @@ def test_coco_ids():
 
 def test_build_command():
     paths, cfg = load_paths(), load_tracker_config()
-    job = TrackerJob(Path("frames"), Path("out/s.txt"), "w.pt", [0, 2])
+    job = TrackerJob(Path("frames"), "s01__*.jpg", Path("out/s.txt"), "w.pt", [0, 2])
     cmd = build_tracker_command(job, paths, cfg)
     assert cmd[:5] == ["conda", "run", "--no-capture-output", "-n", paths.tracker_env]
     assert cmd[5:7] == ["python", str(ENTRY_SCRIPT)]
@@ -35,6 +35,20 @@ def test_build_command():
     entry = load_entry()
     args = entry.parse_args(cmd[7:])
     assert args.fov == 120 and args.phis == [-10, -10, -10, -10] and args.weights == "w.pt"
+    assert args.frame_glob == "s01__*.jpg"
+
+
+def test_scene_job():
+    from ptw_risk.tracking.config_schema import load_tracker_config
+    from ptw_risk.tracking.run_tracker import scene_job
+
+    paths = load_paths()
+    cfg = load_tracker_config()
+    import dataclasses
+    cfg = dataclasses.replace(cfg, use_finetuned_detector=False)
+    job = scene_job("s01", paths, cfg)
+    assert job.frames_dir == paths.data_root / "formats" / "equirect" / "budget" / "IMG_PANORAMA"
+    assert job.frame_glob == "s01__*.jpg" and job.weights == "yolo12n.pt" and 80 not in job.classes
 
 
 def test_convert_classes(tmp_path):

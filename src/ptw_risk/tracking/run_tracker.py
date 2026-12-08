@@ -16,10 +16,13 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from ptw_risk.common.config import PathsConfig
+import pandas as pd
+
+from ptw_risk.common.config import PathsConfig, load_paths
+from ptw_risk.common.dataset_config import load_categories
 from ptw_risk.common.logging_utils import get_logger
 from ptw_risk.tracking.coco_ids import yolo_index_to_coco_id
-from ptw_risk.tracking.config_schema import TrackerConfig
+from ptw_risk.tracking.config_schema import TrackerConfig, load_tracker_config, load_yolo_config
 from ptw_risk.tracking.mot_io import read_mot, write_mot
 
 log = get_logger(__name__)
@@ -29,9 +32,10 @@ ENTRY_SCRIPT = Path(__file__).with_name("tracker_entry.py")
 
 @dataclass(frozen=True)
 class TrackerJob:
-    """One tracking run: frames in, MOT file out, detector weights, YOLO classes to track."""
+    """One tracking run: frames in (folder + glob), MOT file out, detector weights, YOLO classes."""
 
     frames_dir: Path
+    frame_glob: str
     out_mot: Path
     weights: str
     classes: list[int]
@@ -40,7 +44,6 @@ class TrackerJob:
 def option_args(cfg: TrackerConfig) -> list[str]:
     """Detection / tracking options forwarded to tracker_entry.py."""
     return [
-        "--frame-glob", cfg.frame_glob,
         "--tracker-type", cfg.tracker_type,
         "--reid-checkpoint", cfg.reid_checkpoint,
         "--fov", str(cfg.fov_deg),
@@ -71,6 +74,7 @@ def build_tracker_command(job: TrackerJob, paths: PathsConfig, cfg: TrackerConfi
         "python", str(ENTRY_SCRIPT),
         "--repo", str(Path(paths.tracker_repo).resolve()),
         "--frames", str(Path(job.frames_dir).resolve()),
+        "--frame-glob", job.frame_glob,
         "--out", str(Path(job.out_mot).resolve()),
         "--weights", job.weights,
         "--classes", *[str(c) for c in job.classes],
@@ -110,3 +114,30 @@ def run_tracker(job: TrackerJob, paths: PathsConfig, cfg: TrackerConfig) -> Path
     rows = convert_classes_to_coco(Path(job.out_mot))
     log.info("tracker wrote %d rows to %s", rows, job.out_mot)
     return Path(job.out_mot)
+
+
+def scene_job(scene_name: str, paths: PathsConfig, cfg: TrackerConfig) -> TrackerJob:
+    """The TrackerJob of one exported scene (equirect frames, configured detector)."""
+    from ptw_risk.tracking.swap_detector import select_weights, tracked_classes
+
+    frames = cfg.frames
+    frames_dir = (Path(paths.data_root) / frames.formats_subdir / frames.format / frames.condition
+                  / f"IMG_{frames.view.upper()}")
+    out_mot = Path(paths.cache_root) / frames.raw_output_subdir / f"{scene_name}.txt"
+    weights = select_weights(paths, load_yolo_config(), cfg.use_finetuned_detector)
+    return TrackerJob(frames_dir, frames.scene_glob.format(scene=scene_name), out_mot, weights,
+                      tracked_classes(cfg, load_categories().ego_yolo_classes))
+
+
+def track_scene(scene_name: str) -> pd.DataFrame:
+    """
+    Stage 2 entry point imported by caching/adapters.py: track one scene's equirect frames.
+
+    MOT frame k is the k-th frame file of the scene in name order, i.e. the k-th sample
+    (1-based), the same convention as the ground-truth tracks (export/mot_tracks.py).
+
+    Returns:
+        MOT rows (common/io/mot_io.MOT_COLUMNS), cls = COCO category id.
+    """
+    paths, cfg = load_paths(), load_tracker_config()
+    return read_mot(run_tracker(scene_job(scene_name, paths, cfg), paths, cfg))

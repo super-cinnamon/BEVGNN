@@ -264,25 +264,25 @@ class TableSource:
 
     Args:
         name: "carla" or "nuscenes".
-        table_dir: folder with the JSON tables.
+        tables: loaded tables (`load_tables`).
         vocab: class / attribute vocabularies.
         view_provider: sample_token -> list[ViewInput] (format-specific).
         map_provider: optional sample_token -> [400, 200] map labels (None when absent).
         keyframe_every: fallback keyframe period when tables have no is_keyframe flag.
     """
 
-    def __init__(self, name: str, table_dir: Path, vocab: TargetVocab,
+    def __init__(self, name: str, tables: dict[str, dict[str, dict]], vocab: TargetVocab,
                  view_provider: Callable[[str], list[ViewInput]],
                  map_provider: Callable[[str], np.ndarray | None] | None, keyframe_every: int) -> None:
         self.name = name
-        self.tables = load_tables(Path(table_dir))
+        self.tables = tables
         self.vocab = vocab
         self.view_provider = view_provider
         self.map_provider = map_provider
         self.tokens = select_keyframes(list(self.tables["sample"].values()), keyframe_every)
         self.anns = annotations_by_sample(self.tables["sample_annotation"])
         self.ego_pose_token = {r["sample_token"]: r["ego_pose_token"] for r in self.tables["sample_data"].values()}
-        log.info("%s source: %d keyframes from %s", name, len(self.tokens), table_dir)
+        log.info("%s source: %d keyframes", name, len(self.tokens))
 
     def __len__(self) -> int:
         return len(self.tokens)

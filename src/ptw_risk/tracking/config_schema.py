@@ -24,6 +24,18 @@ class EgoFilterConfig:
 
 
 @dataclass(frozen=True)
+class FramesConfig:
+    """Where the equirect frames of a scene are (formats/run.py layout)."""
+
+    formats_subdir: str
+    format: str
+    condition: str
+    view: str
+    scene_glob: str
+    raw_output_subdir: str
+
+
+@dataclass(frozen=True)
 class TrackerConfig:
     """configs/tracking/tracker.yaml."""
 
@@ -42,6 +54,8 @@ class TrackerConfig:
     frame_glob: str
     timeout_s: int
     ego_filter: EgoFilterConfig
+    use_finetuned_detector: bool
+    frames: FramesConfig
 
 
 @dataclass(frozen=True)

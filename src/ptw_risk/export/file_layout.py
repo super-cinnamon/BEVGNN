@@ -12,11 +12,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ptw_risk.common.io import ext_store
 from ptw_risk.common.raw_format import frame_file_name
 
 MANIFEST_FILE = "manifest.json"
 SPLITS_FILE = "splits.json"
-EXT_DIR = "ext"
+EXT_DIR = ext_store.EXT_DIR
 
 
 def sample_file_rel(prefix: str, face: str, scene_name: str, frame: int, ext: str) -> str:
@@ -57,13 +58,13 @@ def log_file_rel(scene_name: str) -> str:
 
 
 def ext_table_path(data_root: Path, table: str, scene_name: str) -> Path:
-    """Absolute path of one scene's partition of an extension table."""
-    return Path(data_root) / EXT_DIR / table / f"{scene_name}.parquet"
+    """Absolute path of one scene's partition of an extension table (common/io/ext_store.py)."""
+    return ext_store.ext_table_path(data_root, table, scene_name)
 
 
 def ext_table_dir(data_root: Path, table: str) -> Path:
-    """Folder holding all partitions of an extension table."""
-    return Path(data_root) / EXT_DIR / table
+    """Folder holding all partitions of an extension table (common/io/ext_store.py)."""
+    return ext_store.ext_table_dir(data_root, table)
 
 
 def face_of_channel(channel: str) -> str:
