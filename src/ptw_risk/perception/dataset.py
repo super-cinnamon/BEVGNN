@@ -39,7 +39,8 @@ log = get_logger(__name__)
 
 SOURCE_CARLA = "carla"
 SOURCE_NUSCENES = "nuscenes"
-TABLE_NAMES = ("sample", "sample_annotation", "instance", "category", "attribute", "ego_pose", "sample_data")
+TABLE_NAMES = ("sample", "sample_annotation", "instance", "category", "attribute", "ego_pose", "sample_data",
+               "calibrated_sensor")
 
 
 @dataclass

@@ -27,6 +27,21 @@ class DepthConfig:
 
 
 @dataclass(frozen=True)
+class DataLayoutConfig:
+    """Where the wrapper finds tables, format images, maps and checkpoints."""
+
+    carla_tables_subdir: str
+    formats_subdir: str
+    condition: str
+    rig_channel: str
+    map_subdir: str
+    map_valid_subdir: str
+    nuscenes_tables_subdir: str
+    nuscenes_view_tags: dict[str, str]
+    stage1_checkpoint: str
+
+
+@dataclass(frozen=True)
 class QwenDriveConfig:
     """configs/perception/qwen_drive.yaml."""
 
@@ -58,6 +73,7 @@ class QwenDriveConfig:
     map_class_to_ours: dict[str, str]
     depth: DepthConfig
     view_tags: dict[str, str]
+    data: DataLayoutConfig
 
 
 @dataclass(frozen=True)

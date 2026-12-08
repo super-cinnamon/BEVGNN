@@ -1,0 +1,26 @@
+# 2RLS GoPro ingestion (spec §18). Real data uses the dataset schema without ground truth.
+ffmpeg_bin: ffmpeg
+sample_rate_hz: 10.0             # same sample rate as synthetic data (spec §4)
+keyframe_every: 5                # 2 Hz keyframes
+equirect_width_px: 2346          # matched-budget equirect size (formats/budget.yaml)
+equirect_height_px: 1173
+jpeg_quality: 95
+# Input projection: "equirect" for files already exported by GoPro Player with horizon
+# levelling (recommended), "gopro_eac" for raw .360 files (two EAC streams).
+input_projection: equirect
+# ffmpeg filter for raw .360 files: stack both EAC streams and convert to equirect.
+# VERIFY (spec §22): stream indices and the EAC layout differ between GoPro models/firmware;
+# raw .360 conversion does NOT level the horizon (GoPro Player does, using the IMU).
+gopro_eac_filter: "[0:v:0][0:v:1]vstack=inputs=2,v360=input=eac:output=e"
+yaw_offset_deg: 0.0              # rotate so that the bike's forward direction is at u = W/2
+# GPMF telemetry track index in the MP4/.360 container. VERIFY (spec §22): often stream 3.
+gpmf_stream_index: 3
+gpmf_payload_duration_s: 1.0     # fallback when payload timestamps (STMP) are missing
+# Order of the stored ACCL / GYRO axes in GPMF mapped to our (x fwd, y left, z up) body axes;
+# a leading '-' flips the sign. VERIFY (spec §22): GoPro MAX stores (z, x, y) in camera axes.
+accl_axes: ["2", "0", "1"]
+gyro_axes: ["2", "0", "1"]
+min_speed_for_yaw_mps: 1.0       # below this the GPS heading is unreliable: hold the last yaw
+camera_height_m: 1.5             # rig centre above ground (ego origin is the ground below the rig)
+ego_mask_values: [0, 1, 2]       # 0 none, 1 ego_vehicle, 2 ego_rider (spec §6.1)
+event_source: human

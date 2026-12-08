@@ -80,3 +80,21 @@ view_tags:
   back-right: "<BACK RIGHT VIEW>"
   back: "<BACK VIEW>"
   panorama: "<PANORAMA VIEW>"
+
+# Where the wrapper finds its data (relative to paths.data_root / nuscenes_root / weights_root).
+data:
+  carla_tables_subdir: v2.0
+  formats_subdir: formats             # formats/run.py: <format>/<condition>/IMG_<VIEW>/<stem>.jpg
+  condition: budget                   # budget | native (spec §9.3)
+  rig_channel: CUBE_F                 # its calibrated_sensor translation = rig centre in ego
+  map_subdir: maps/bev
+  map_valid_subdir: maps/bev_valid
+  nuscenes_tables_subdir: v1.0-trainval
+  nuscenes_view_tags:
+    CAM_FRONT: "<FRONT VIEW>"
+    CAM_FRONT_LEFT: "<FRONT LEFT VIEW>"
+    CAM_FRONT_RIGHT: "<FRONT RIGHT VIEW>"
+    CAM_BACK_LEFT: "<BACK LEFT VIEW>"
+    CAM_BACK_RIGHT: "<BACK RIGHT VIEW>"
+    CAM_BACK: "<BACK VIEW>"
+  stage1_checkpoint: "perception/{format}/{condition}/stage1_last.pt"   # under paths.weights_root
