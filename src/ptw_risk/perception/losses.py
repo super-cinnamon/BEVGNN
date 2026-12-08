@@ -50,6 +50,12 @@ class DetTargets:
     is_ego: Tensor
 
 
+def move_targets(targets: DetTargets, device: torch.device | str) -> DetTargets:
+    """Copy of `targets` on `device`."""
+    return DetTargets(targets.boxes.to(device), targets.labels.to(device), targets.attrs.to(device),
+                      targets.is_ego.to(device))
+
+
 def filter_ego_targets(targets: DetTargets) -> DetTargets:
     """Drop ego rows: the ego is never a detection target (spec §19.3)."""
     keep = ~targets.is_ego

@@ -105,7 +105,8 @@ def predict_scenes(entry: BenchmarkEntry, bench: BenchmarkConfig, paths: PathsCo
         graphs = load_scene_graphs(cache, [scene])
         if not graphs:
             continue
-        module = module or load_trained_module(Path(paths.runs_root) / entry.run_name, graphs[0]).to(device)
+        if module is None:
+            module = load_trained_module(Path(paths.runs_root) / entry.run_name, graphs[0]).to(device)
         tables = predict_risk(module.risk, make_loader(graphs, bench.batch_size, False, 0), device)
         scenario = scenario_types.get(scene, "unknown")
         pairs.append(tables.pairs.assign(scene_name=scene, scenario_type=scenario))

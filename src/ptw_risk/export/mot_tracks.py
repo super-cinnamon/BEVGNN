@@ -13,6 +13,8 @@ Used by: export_scene.py; consumed by evaluation/tracking.py
 """
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
@@ -28,8 +30,8 @@ GT_CONF = 1.0
 NO_VIS = -1
 
 
-def corners_in_rig(row: pd.Series, pose_global_from_ego: np.ndarray, pose_ego_from_rig: np.ndarray) -> np.ndarray:
-    """The 8 box corners [8, 3] of one agent in the rig body frame, metres."""
+def corners_in_rig(row: Any, pose_global_from_ego: np.ndarray, pose_ego_from_rig: np.ndarray) -> np.ndarray:
+    """The 8 box corners [8, 3] of one agent (an agent_state row tuple) in the rig body frame, metres."""
     ego_yaw = matrix_to_ypr(pose_global_from_ego[:3, :3])[0]
     center_ego = global_to_ego(pose_global_from_ego, np.array([[row.x_m, row.y_m, row.z_m]]))[0]
     corners_ego = box_corners(center_ego, np.array([row.w_m, row.l_m, row.h_m]), row.yaw_rad - ego_yaw)

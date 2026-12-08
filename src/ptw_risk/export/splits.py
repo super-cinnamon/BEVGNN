@@ -1,0 +1,56 @@
+"""
+splits.py
+
+Scene splits (spec §6.4, §16 Stage 5): a scene is `test` when its town or its weather is
+held out; the remaining scenes are shuffled with a fixed seed and `val_fraction` of them
+become `val`, the rest `train`.
+
+Inputs : scene metadata (name, town, weather), SplitsConfig
+Outputs: scene name -> split; splits.json {train, val, test}
+Used by: export_dataset.py, audit/splits.py
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from ptw_risk.common.dataset_config import SplitsConfig
+from ptw_risk.common.io.json_io import write_json
+from ptw_risk.export.file_layout import SPLITS_FILE
+
+SPLIT_NAMES = ("train", "val", "test")
+
+
+def is_held_out(meta: dict[str, Any], cfg: SplitsConfig) -> bool:
+    """True when the scene's town or weather is held out for testing."""
+    return meta["town"] in cfg.held_out_towns or meta["weather"] in cfg.held_out_weathers
+
+
+def assign_splits(metas: list[dict[str, Any]], cfg: SplitsConfig) -> dict[str, str]:
+    """
+    Split of every scene.
+
+    Args:
+        metas: scene_meta dicts (need scene_name, town, weather).
+        cfg:   split config.
+
+    Returns:
+        scene name -> "train" | "val" | "test".
+    """
+    splits = {m["scene_name"]: "test" for m in metas if is_held_out(m, cfg)}
+    rest = sorted(m["scene_name"] for m in metas if not is_held_out(m, cfg))
+    order = np.random.default_rng(cfg.seed).permutation(len(rest))
+    n_val = int(round(cfg.val_fraction * len(rest)))
+    for rank, index in enumerate(order):
+        splits[rest[index]] = "val" if rank < n_val else "train"
+    return splits
+
+
+def write_splits(splits: dict[str, str], data_root: Path) -> Path:
+    """Write splits.json as {split: sorted scene names}."""
+    content = {name: sorted(s for s, v in splits.items() if v == name) for name in SPLIT_NAMES}
+    path = Path(data_root) / SPLITS_FILE
+    write_json(content, path)
+    return path
