@@ -11,7 +11,6 @@ Used by: ext_tables/agent_state.py
 """
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 
 from ptw_risk.common.logging_utils import get_logger
