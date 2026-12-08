@@ -1,0 +1,4 @@
+# Derived-label thresholds (spec §7). Labels are recomputed by versioned scripts.
+# The `actions` list order defines action class indices everywhere (node head, metrics).
+label_version: "2.0"
+actions: [moving, stopped, parked, turning, lane_change, crossing, filtering, overtaking]

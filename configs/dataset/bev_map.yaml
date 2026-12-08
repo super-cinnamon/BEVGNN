@@ -1,0 +1,9 @@
+# Ego-centred BEV map raster (spec §6.4). Array shape [rows, cols] = [400, 200]:
+# rows run along x (row 0 = x_max, i.e. forward at the top), cols along y (col 0 = y_max,
+# i.e. left on the left). Cell size `resolution_m`.
+x_range_m: [-30.0, 30.0]
+y_range_m: [-15.0, 15.0]
+resolution_m: 0.15
+# Order defines class indices; lower index wins when classes overlap (except background).
+classes: [driveable, road_line, road_edge, crosswalk, walkway, background]
+background_class: background

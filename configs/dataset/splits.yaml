@@ -1,0 +1,5 @@
+# Dataset splits (spec §6.4 splits.py, §16 Stage 5). Test = held-out towns OR held-out weathers.
+held_out_towns: [Town10HD]
+held_out_weathers: [HardRainSunset, WetCloudyNight]
+val_fraction: 0.15            # of the remaining scenes, by scene
+seed: 7

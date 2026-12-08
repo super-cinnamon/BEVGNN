@@ -1,0 +1,41 @@
+# Fine classes -> Qwen-Drive class -> COCO id (spec §3.2, §6.3 category_map).
+# The order of `fine_classes` defines class indices everywhere (class head, graphs, metrics).
+# qwen_class: name of the closest class of the released Qwen-Drive detection layer
+#             (verify the released class list, spec §22).
+# coco_id:    COCO category id used by the YOLO tracker (person 1, bicycle 2, car 3,
+#             motorcycle 4, bus 6, truck 8).
+fine_classes:
+  - {name: car,        qwen_class: car,        coco_id: 3}
+  - {name: van,        qwen_class: car,        coco_id: 3}
+  - {name: truck,      qwen_class: truck,      coco_id: 8}
+  - {name: bus,        qwen_class: bus,        coco_id: 6}
+  - {name: motorcycle, qwen_class: motorcycle, coco_id: 4}
+  - {name: scooter,    qwen_class: motorcycle, coco_id: 4}
+  - {name: bicycle,    qwen_class: bicycle,    coco_id: 2}
+  - {name: pedestrian, qwen_class: pedestrian, coco_id: 1}
+
+# Classes that count as "motorcycle" for the separate motorcycle AP (spec §16, §17).
+motorcycle_classes: [motorcycle, scooter]
+
+# Extra YOLO classes for fine-tuning (spec §11). Detections of these are never tracked.
+ego_yolo_classes: [ego_rider, ego_vehicle]
+
+# CARLA blueprint id -> fine class. First matching fnmatch pattern wins.
+blueprint_rules:
+  - {pattern: "walker.*",                     fine_class: pedestrian}
+  - {pattern: "vehicle.vespa.*",              fine_class: scooter}
+  - {pattern: "vehicle.harley-davidson.*",    fine_class: motorcycle}
+  - {pattern: "vehicle.kawasaki.*",           fine_class: motorcycle}
+  - {pattern: "vehicle.yamaha.*",             fine_class: motorcycle}
+  - {pattern: "vehicle.bh.*",                 fine_class: bicycle}
+  - {pattern: "vehicle.diamondback.*",        fine_class: bicycle}
+  - {pattern: "vehicle.gazelle.*",            fine_class: bicycle}
+  - {pattern: "vehicle.carlamotors.carlacola", fine_class: truck}
+  - {pattern: "vehicle.carlamotors.european_hgv", fine_class: truck}
+  - {pattern: "vehicle.carlamotors.firetruck", fine_class: truck}
+  - {pattern: "vehicle.tesla.cybertruck",     fine_class: truck}
+  - {pattern: "vehicle.mitsubishi.fusorosa",  fine_class: bus}
+  - {pattern: "vehicle.volkswagen.t2*",       fine_class: van}
+  - {pattern: "vehicle.mercedes.sprinter",    fine_class: van}
+  - {pattern: "vehicle.ford.ambulance",       fine_class: van}
+  - {pattern: "vehicle.*",                    fine_class: car}

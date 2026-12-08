@@ -1,0 +1,12 @@
+# Isolated environment for external/360_object_tracking (Python 3.8). See spec §11.
+# Pin versions to the ones listed in that repository's requirements file (verify, spec §22).
+name: ptw_tracker
+channels: [conda-forge, pytorch]
+dependencies:
+  - python=3.8
+  - pip
+  - pip:
+      - numpy
+      - opencv-python
+      - ultralytics      # pin to the version the tracker uses (configs/tracking/yolo_finetune.yaml)
+      - -r ../external/360_object_tracking/requirements.txt

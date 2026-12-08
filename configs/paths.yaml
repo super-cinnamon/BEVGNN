@@ -1,0 +1,15 @@
+# Every filesystem path of the project (spec §3.1). Relative paths are relative to the
+# repository root. Override by editing this file (or a copy passed with --paths).
+data_root: data/ptw360                 # exported dataset (spec §6.1)
+raw_root: data/raw                     # per-scene generator output (pass 1 + pass 2)
+cache_root: data/cache                 # Stage 2 perception / tracking / matching caches
+graph_root: data/graphs                # Stage 2 graph caches
+runs_root: runs                        # training and evaluation outputs
+weights_root: weights                  # checkpoints we train
+real_root: data/real_2rls              # 2RLS GoPro footage and tables (spec §18)
+qwen_drive_repo: external/Qwen-Drive-1.0
+qwen_drive_checkpoint: weights/qwen_drive_1.0
+tracker_repo: external/360_object_tracking
+tracker_env: ptw_tracker               # conda env name from envs/tracker.yml
+yolo_weights: weights/yolo/yolov12_ptw.pt
+nuscenes_root: data/nuscenes

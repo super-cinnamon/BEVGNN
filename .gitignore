@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data and outputs (paths from configs/paths.yaml)
+data/
+runs/
+weights/

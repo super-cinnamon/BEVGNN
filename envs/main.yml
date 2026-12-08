@@ -1,0 +1,20 @@
+# Main environment: PyTorch, PyTorch Geometric, CARLA client. See spec §2.
+name: ptw_risk
+channels: [conda-forge, pytorch]
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+      - numpy
+      - scipy
+      - pandas
+      - pyarrow
+      - pyyaml
+      - shapely
+      - opencv-python-headless
+      - torch
+      - torch_geometric
+      - motmetrics
+      - pytest
+      - carla==0.9.15     # must match the CARLA server version in configs/carla/world.yaml
+      - -e ..
