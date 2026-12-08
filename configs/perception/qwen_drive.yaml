@@ -88,3 +88,6 @@ data:
     CAM_BACK_RIGHT: "<BACK RIGHT VIEW>"
     CAM_BACK: "<BACK VIEW>"
   stage1_checkpoint: "perception/{format}/{condition}/stage1_last.pt"   # under paths.weights_root
+  # true: Stage 2 runs zero-shot when that checkpoint is missing (smoke tests; a warning is
+  # logged). Keep false for real runs, so a missing checkpoint is an error.
+  allow_missing_stage1: false

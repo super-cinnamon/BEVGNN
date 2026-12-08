@@ -54,18 +54,35 @@ def empty_targets(num_attributes: int) -> DetTargets:
                       torch.zeros(0, dtype=torch.bool))
 
 
+def load_stage1_weights(model: Any, path: Path, allow_missing: bool) -> None:
+    """
+    Load the Stage 1 checkpoint of a format into `model`.
+
+    A missing file is an error unless `allow_missing` (qwen_drive.yaml
+    data.allow_missing_stage1, smoke tests): then the model runs zero-shot and we warn.
+    """
+    from ptw_risk.training.checkpoints import load_checkpoint
+
+    if Path(path).exists():
+        load_checkpoint(path, model)
+        return
+    if not allow_missing:
+        raise FileNotFoundError(f"Stage 1 checkpoint not found: {path} (train it, or set "
+                                "data.allow_missing_stage1 in perception/qwen_drive.yaml for a smoke test)")
+    log.warning("Stage 1 checkpoint %s missing: running zero-shot (smoke test only)", path)
+
+
 def build_inference_context(format_name: str) -> InferenceContext:
     """Load model, Stage 1 weights of the format, tables and view provider."""
     from ptw_risk.formats.virtual_sensors import load_views
     from ptw_risk.perception.load_model import load_perception
     from ptw_risk.perception.run_stage1 import stage1_checkpoint_path
-    from ptw_risk.training.checkpoints import load_checkpoint
 
     paths, cfg = load_paths(), load_qwen_drive_config()
     classes = load_categories().names()
     views = load_views(format_name, cfg.data.condition)
     bundle = load_perception(paths, cfg, classes, (views[0].width_px, views[0].height_px))
-    load_checkpoint(stage1_checkpoint_path(paths, cfg, format_name), bundle.model)
+    load_stage1_weights(bundle.model, stage1_checkpoint_path(paths, cfg, format_name), cfg.data.allow_missing_stage1)
     bundle.model.eval()
     tables = load_tables(Path(paths.data_root) / cfg.data.carla_tables_subdir)
     provider = make_carla_view_provider(tables, views, paths.data_root, cfg.data)

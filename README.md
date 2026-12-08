@@ -48,6 +48,196 @@ library in `src/ptw_risk/`. Paths come only from `configs/paths.yaml`.
 Run any script with `--help` for its arguments. CARLA generation (§5) is done separately;
 `generation/` and `scripts/generate.py` are kept only as a reference for the raw format.
 
+## Running the pipeline
+
+The steps below run every stage on your own data, in order. Each step reads what the previous
+one wrote, at the paths of `configs/paths.yaml`. For a first test, follow
+[Small end-to-end run](#small-end-to-end-run), which uses the same steps on a few scenes.
+
+### 0. One-time setup
+
+1. Install the main environment (see [Install](#install)).
+2. Add the official code (commands in `external/README.md`), with the tracker's own
+   submodules:
+
+   ```bash
+   git submodule update --init --recursive
+   ```
+
+3. Create the tracker environment. The tracker's re-identification checkpoint
+   (`reid_checkpoint` in `configs/tracking/tracker.yaml`) is downloaded as described in the
+   360_object_tracking README.
+
+   ```bash
+   conda env create -f envs/tracker.yml
+   ```
+
+4. Download the released Qwen-Drive-1.0 weights into `weights/qwen_drive_1.0` (or change
+   `qwen_drive_checkpoint` in `configs/paths.yaml`). Perception needs a GPU (`device: cuda` in
+   `configs/perception/qwen_drive.yaml`).
+5. Edit `configs/paths.yaml`: `raw_root` (your generated scenes), `data_root` (where the
+   dataset is written), and `nuscenes_root` if you train Stage 1 with the nuScenes mix.
+
+### 1. Export the generated scenes
+
+Put the generator output in `<raw_root>/<scene_name>/` as described in
+[Raw generator output](#raw-generator-output-raw_rootscene_name), with the OpenDRIVE maps in
+`<raw_root>/maps/<town>.xodr`. Then:
+
+```bash
+python scripts/export.py
+```
+
+Add `--scenes scene_0001 scene_0002` to export only some scenes. This writes the dataset in
+`<data_root>` ([Exported dataset](#exported-dataset-data_root)), including `splits.json`.
+If your data is already in the exported layout, skip this step.
+
+### 2. Derive labels
+
+```bash
+python scripts/derive_labels.py
+```
+
+Writes the `action` and `pair_label` tables (`ext/action/`, `ext/pair_label/`).
+
+### 3. Audit the dataset
+
+```bash
+python scripts/audit.py
+```
+
+Read `runs/audit/table.md`. Fix every `blocker` and `fail` before going further: this is
+where wrong frame conventions, swapped cube channels, missing ego masks or empty labels
+show up.
+
+### 4. Build the input formats
+
+```bash
+python scripts/make_formats.py --formats equirect nuscenes6 cube4 wide4
+```
+
+Writes `<data_root>/formats/<format>/<condition>/IMG_<VIEW>/` (plus instance and ego masks).
+The equirect format is always needed: the tracker reads it whatever format perception uses.
+
+### 5. Tracker detector (optional)
+
+```bash
+python scripts/finetune_yolo.py
+```
+
+Fine-tunes YOLO with the `ego_rider` and `ego_vehicle` classes. To skip it and use the
+tracker's original detector, set `use_finetuned_detector: false` in
+`configs/tracking/tracker.yaml`.
+
+### 6. Stage 1: perception training (one run per format, GPU)
+
+```bash
+python scripts/train_perception.py --format equirect
+```
+
+Writes checkpoints to `runs/perception/stage1/<format>/` and copies the last one to
+`weights/perception/<format>/budget/stage1_last.pt`, which Stage 2 loads. Settings are in
+`configs/perception/stage1.yaml`. Without nuScenes tables at `<nuscenes_root>/v1.0-trainval`,
+it trains on CARLA only and logs a warning.
+
+### 7. Stage 2: perception, tracking, matching and graph caches
+
+```bash
+python scripts/build_cache.py --format equirect --scenes scene_0001 scene_0002
+```
+
+List every scene of the train, val and test splits. For each scene this runs the frozen
+perception model and the tracker (in its own environment), matches detections to tracks and
+ground truth, and writes one graph file per edge rule to
+`<graph_root>/<format>/stage1_v1/<rule>/<scene>.pt`. It logs the graph recall of risky
+pairs, which should be about 100%. To run the tracker alone on a scene:
+
+```bash
+python scripts/run_tracker.py --scene scene_0001
+```
+
+### 8. Stage 3: train the GNN risk model
+
+```bash
+python scripts/train_risk.py --config training/stage3.yaml
+```
+
+Trains on the `train` scenes of `splits.json`, with early stopping on `val`, and writes
+`runs/<run_name>/best.pt`. The format, edge rule, ablations and data fraction are set in the
+config: copy it once per experiment and give each copy its own `run_name`.
+
+### 9. Evaluate
+
+```bash
+python scripts/evaluate.py --benchmark eval/benchmark.yaml
+```
+
+Scores the `test` scenes with each run listed in the benchmark config and writes
+`runs/benchmark/report.md` and CSV tables. An optional `<data_root>/scenario_types.json`
+(`{scene name: scenario type}`) adds per-scenario results.
+
+### Small end-to-end run
+
+This checks that every stage runs on your data before any long training. It uses one format
+(equirect), skips Stage 1 and the YOLO fine-tuning, and trains Stage 3 for a few epochs, so
+the metrics mean nothing. Use about 5–10 scenes.
+
+1. Do the [one-time setup](#0-one-time-setup).
+2. Export, label and audit a few scenes, then build the equirect format only:
+
+   ```bash
+   python scripts/export.py --scenes scene_0001 scene_0002 scene_0003 scene_0004 scene_0005
+   ```
+
+   ```bash
+   python scripts/derive_labels.py
+   ```
+
+   ```bash
+   python scripts/audit.py
+   ```
+
+   ```bash
+   python scripts/make_formats.py --formats equirect --conditions budget
+   ```
+
+3. Check `<data_root>/splits.json`. With only a few scenes, the automatic split can leave
+   `val` or `test` empty (`test` holds only the held-out towns and weathers of
+   `configs/dataset/splits.yaml`). If so, edit it by hand so each split has at least one
+   scene:
+
+   ```json
+   {"train": ["scene_0001", "scene_0002", "scene_0003"], "val": ["scene_0004"], "test": ["scene_0005"]}
+   ```
+
+4. Allow Stage 2 to run without a Stage 1 checkpoint: in `configs/perception/qwen_drive.yaml`
+   set `allow_missing_stage1: true` (under `data:`). The model then runs zero-shot and logs
+   a warning. In `configs/tracking/tracker.yaml` set `use_finetuned_detector: false`.
+5. Build the caches for all the scenes:
+
+   ```bash
+   python scripts/build_cache.py --format equirect --scenes scene_0001 scene_0002 scene_0003 scene_0004 scene_0005
+   ```
+
+6. Train and evaluate with the smoke configs (5 epochs, one benchmark entry):
+
+   ```bash
+   python scripts/train_risk.py --config smoke/stage3.yaml
+   ```
+
+   ```bash
+   python scripts/evaluate.py --benchmark smoke/benchmark.yaml
+   ```
+
+7. Check the outputs:
+   - `runs/audit/table.md`: no blockers.
+   - The `build_cache` log: graph recall of risky pairs per scene and edge rule.
+   - `runs/stage3_smoke/history.json`: the training loss goes down.
+   - `runs/benchmark_smoke/report.md`: the report is written.
+8. Set `allow_missing_stage1` back to `false` before real runs.
+
+Each step logs to the console; add `--log-level DEBUG` for more detail.
+
 ## Layout
 
 ```

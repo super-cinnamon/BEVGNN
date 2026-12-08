@@ -5,7 +5,11 @@ File-level driver of the format adapter (scripts/make_formats.py): reads the cub
 of the dataset (spec §6.1 samples/CUBE_*, INST_*, EGO_*), writes every requested format
 and condition, and the `virtual_sensor` rows.
 
-Output layout: <out_dir>/<format>/<condition>/<PREFIX>_<VIEW>/<same file name>, with
+Input file names follow the dataset layout (export/file_layout.py):
+samples/<PREFIX>_<FACE>/<scene>__<PREFIX>_<FACE>__<frame>.<ext>. The front RGB file
+(CUBE_F) names the frame; the other faces and prefixes are found by swapping the channel.
+
+Output layout: <out_dir>/<format>/<condition>/<PREFIX>_<VIEW>/<CUBE_F file stem>.<ext>, with
 PREFIX = IMG (RGB, bilinear), INST (instance PNG, nearest), EGO (ego mask, nearest);
 plus <out_dir>/<format>/<condition>/virtual_sensor.parquet.
 
@@ -33,10 +37,24 @@ log = get_logger(__name__)
 # Source folder prefix -> (output prefix, resampling kind).
 SOURCE_KINDS = {"CUBE": ("IMG", IMAGE), "INST": ("INST", MASK), "EGO": ("EGO", MASK)}
 
+# Channel that names a frame (its folder lists the frames).
+FRAME_CHANNEL = "CUBE_F"
+
 
 def frame_names(samples_dir: Path) -> list[str]:
     """File names present in the front-face RGB folder (one per frame)."""
-    return sorted(p.name for p in (samples_dir / "CUBE_F").iterdir())
+    return sorted(p.name for p in (samples_dir / FRAME_CHANNEL).iterdir())
+
+
+def face_file_stem(frame_stem: str, channel: str) -> str:
+    """
+    Stem of the file of `channel` for the frame named by its CUBE_F file stem.
+
+    Example:
+        >>> face_file_stem("s01__CUBE_F__000003", "INST_L")
+        's01__INST_L__000003'
+    """
+    return frame_stem.replace(f"__{FRAME_CHANNEL}__", f"__{channel}__")
 
 
 def read_faces(samples_dir: Path, prefix: str, file_name: str, kind: str) -> dict | None:
@@ -44,7 +62,8 @@ def read_faces(samples_dir: Path, prefix: str, file_name: str, kind: str) -> dic
     stem = Path(file_name).stem
     faces = {}
     for face in CUBE_FACES:
-        matches = sorted((samples_dir / f"{prefix}_{face}").glob(f"{stem}.*"))
+        channel = f"{prefix}_{face}"
+        matches = sorted((samples_dir / channel).glob(f"{face_file_stem(stem, channel)}.*"))
         if not matches:
             return None
         faces[face] = read_image(matches[0]) if kind == IMAGE else read_mask(matches[0])
@@ -65,7 +84,11 @@ def convert_frame(samples_dir: Path, file_name: str, plans: dict[str, SamplingMa
     """Resample every available source kind (RGB, instance, ego) of one frame."""
     for prefix, (out_prefix, kind) in SOURCE_KINDS.items():
         faces = read_faces(samples_dir, prefix, file_name, kind)
-        if faces is not None:
+        if faces is None:
+            # RGB must be complete; instance and ego masks are optional (e.g. real data).
+            log_level = log.warning if prefix == "CUBE" else log.debug
+            log_level("%s: incomplete %s faces, skipped", file_name, prefix)
+        else:
             write_views(resample_views(faces, plans, kind), out_dir, out_prefix, Path(file_name).stem, kind)
 
 

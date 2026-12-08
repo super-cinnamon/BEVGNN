@@ -1,0 +1,12 @@
+# Small end-to-end test: benchmark of the smoke Stage 3 run only (spec §17).
+# Same keys as configs/eval/benchmark.yaml. One entry per format x condition; each
+# points to a graph cache and a trained Stage 3 run (<paths.runs_root>/<run_name>/best.pt).
+split: test
+splits_file: splits.json                 # in paths.data_root
+scenario_types_file: scenario_types.json # in paths.data_root: {scene name: scenario type}; optional
+edge_rule: future_closeness
+batch_size: 64
+device: auto
+report_dir: benchmark_smoke             # in paths.runs_root
+entries:
+  - {format: equirect, condition: matched_budget, model_ver: stage1_v1, run_name: stage3_smoke}

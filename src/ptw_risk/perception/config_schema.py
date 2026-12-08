@@ -39,6 +39,9 @@ class DataLayoutConfig:
     nuscenes_tables_subdir: str
     nuscenes_view_tags: dict[str, str]
     stage1_checkpoint: str
+    # Smoke tests only: run Stage 2 inference without a Stage 1 checkpoint (class layer
+    # initialised from the official rows, everything else official weights).
+    allow_missing_stage1: bool = False
 
 
 @dataclass(frozen=True)

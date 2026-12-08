@@ -6,10 +6,13 @@ context for one format, then calls train_stage1 / train_stage1b. This is the sin
 library function behind scripts/train_perception.py.
 
 Inputs : stage ("1" | "1b"), format name, run directory
-Outputs: checkpoint path; run_config.yaml in the run directory
+Outputs: checkpoints and run_config.yaml in the run directory; the last Stage 1 checkpoint is
+         also copied to stage1_checkpoint_path (weights_root), where later stages load it
 Used by: scripts/train_perception.py
 """
 from __future__ import annotations
+
+import shutil
 
 from pathlib import Path
 
@@ -92,7 +95,8 @@ def run_perception_training(stage: str, format_name: str, run_dir: Path) -> Path
     ctx = build_loss_context(qcfg, s1cfg)
     if stage == "1":
         write_run_config({"qwen_drive": qcfg, "stage1": s1cfg, "format": format_name}, run_dir)
-        return train_stage1(bundle, dataset, qcfg, s1cfg, ctx, run_dir)
+        last = train_stage1(bundle, dataset, qcfg, s1cfg, ctx, run_dir)
+        return publish_checkpoint(last, stage1_checkpoint_path(paths, qcfg, format_name))
     from ptw_risk.perception.train_stage1b import train_stage1b
     from ptw_risk.training.checkpoints import load_checkpoint
 
@@ -100,6 +104,17 @@ def run_perception_training(stage: str, format_name: str, run_dir: Path) -> Path
     load_checkpoint(stage1_checkpoint_path(paths, qcfg, format_name), bundle.model)
     write_run_config({"qwen_drive": qcfg, "stage1b": s1bcfg, "format": format_name}, run_dir)
     return train_stage1b(bundle, dataset, qcfg, s1bcfg, ctx, run_dir)
+
+
+def publish_checkpoint(source: Path, target: Path) -> Path:
+    """
+    Copy the last checkpoint of a run to the kept location that later stages load
+    (Stage 1b and Stage 2 read stage1_checkpoint_path). Returns the kept path.
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, target)
+    log.info("kept Stage 1 checkpoint %s -> %s", source, target)
+    return target
 
 
 def stage1_checkpoint_path(paths: PathsConfig, qcfg: QwenDriveConfig, format_name: str) -> Path:
