@@ -13,7 +13,6 @@ prevent_different_classes_match: true
 match_across_boundary: true
 # YOLO (COCO-80 contiguous) indices to track: person, bicycle, car, motorcycle, bus, truck.
 track_yolo_classes: [0, 1, 2, 3, 5, 7]
-frame_glob: "*.jpg"
 timeout_s: 7200
 ego_filter:
   mask_overlap_max: 0.5              # drop 2D detections covered more than this by the ego mask

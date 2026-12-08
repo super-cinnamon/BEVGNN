@@ -51,7 +51,6 @@ class TrackerConfig:
     prevent_different_classes_match: bool
     match_across_boundary: bool
     track_yolo_classes: list[int]
-    frame_glob: str
     timeout_s: int
     ego_filter: EgoFilterConfig
     use_finetuned_detector: bool
