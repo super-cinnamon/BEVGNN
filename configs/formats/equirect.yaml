@@ -1,0 +1,7 @@
+# Single full-sphere panorama (spec §9.1). Longitude 0 = forward at u = W/2.
+# The tag is new text made of ordinary tokens (spec §9.1).
+format_name: equirect
+camera_model: equirect
+native_size: {width: 3216, height: 1608}   # 2 pi x 512 px/rad: the density of 1024 px cube faces
+views:
+  - {view: panorama, yaw_deg: 0.0, pitch_deg: 0.0, hfov_deg: 360.0, view_tag: "<PANORAMA VIEW>"}

@@ -33,6 +33,7 @@ class WorldConfig:
     replay_max_dev_m: float
     replay_max_crash_dt_s: float
     replay_time_factor: float
+    replay_match_max_m: float
     post_crash_s: float
     drop_first_frames: int
     settle_ticks: int
@@ -129,6 +130,7 @@ class TrafficConfig:
     parked_lateral_offset_m: float
     role_names: dict[str, str]
     scenario_blueprints: dict[str, list[str]]
+    spawn_lift_m: float
 
 
 @dataclass(frozen=True)

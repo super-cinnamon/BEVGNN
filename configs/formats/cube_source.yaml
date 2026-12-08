@@ -1,0 +1,17 @@
+# The source frame every format is resampled from: the dash360 cube rig (spec §5.2, §9).
+# Orientations are right-handed (spec §4): yaw + = left; pitch + = nose DOWN (rotation
+# about +y, see common/geometry/rotations.py), so the up face has pitch -90.
+# VERIFY (spec §22): must match configs/carla/rigs.yaml (CARLA: yaw -> -yaw, pitch -> -pitch)
+# and the image "up" direction of the rendered U / D faces (roll 0 assumed).
+face_size_px: 1024
+fov_deg: 90.0
+faces:
+  F: {yaw_deg: 0.0,    pitch_deg: 0.0,   roll_deg: 0.0}
+  L: {yaw_deg: 90.0,   pitch_deg: 0.0,   roll_deg: 0.0}
+  B: {yaw_deg: 180.0,  pitch_deg: 0.0,   roll_deg: 0.0}
+  R: {yaw_deg: -90.0,  pitch_deg: 0.0,   roll_deg: 0.0}
+  U: {yaw_deg: 0.0,    pitch_deg: -90.0, roll_deg: 0.0}
+  D: {yaw_deg: 0.0,    pitch_deg: 90.0,  roll_deg: 0.0}
+# Pixel density (spec §9.2 pixel_density.py): warn when a view needs more than
+# `upsample_warn_ratio` times the pixels per radian the cube provides.
+upsample_warn_ratio: 1.0

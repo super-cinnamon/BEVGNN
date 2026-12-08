@@ -1,0 +1,10 @@
+# Four 90-degree cube faces around the ego (spec §9.1).
+# VERIFY (spec §22): view-tag text used by Qwen-Drive.
+format_name: cube4
+camera_model: pinhole
+native_size: {width: 1024, height: 1024}   # cube face size of the source rig
+views:
+  - {view: front, yaw_deg: 0.0,   pitch_deg: 0.0, hfov_deg: 90.0, view_tag: "<FRONT VIEW>"}
+  - {view: left,  yaw_deg: 90.0,  pitch_deg: 0.0, hfov_deg: 90.0, view_tag: "<LEFT VIEW>"}
+  - {view: back,  yaw_deg: 180.0, pitch_deg: 0.0, hfov_deg: 90.0, view_tag: "<BACK VIEW>"}
+  - {view: right, yaw_deg: -90.0, pitch_deg: 0.0, hfov_deg: 90.0, view_tag: "<RIGHT VIEW>"}

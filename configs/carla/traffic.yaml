@@ -23,3 +23,4 @@ scenario_blueprints:
   motorcycle: [vehicle.yamaha.yzf, vehicle.kawasaki.ninja, vehicle.vespa.zx125]
   bicycle:    [vehicle.bh.crossbike, vehicle.gazelle.omafiets, vehicle.diamondback.century]
   walker:     [walker.pedestrian.0001, walker.pedestrian.0005, walker.pedestrian.0010, walker.pedestrian.0020]
+spawn_lift_m: 0.3                # scripted actors spawn this far above the ego's z (avoid ground clipping)

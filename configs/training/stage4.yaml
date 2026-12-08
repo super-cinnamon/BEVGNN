@@ -1,0 +1,19 @@
+# Stage 4 (optional, ablation only): joint fine-tuning of the detection decoder (+ BEV
+# transformer), GNN and heads on live perception (spec §16). Encoder and VLM stay frozen.
+run_name: stage4
+seed: 0
+device: auto
+init_risk_checkpoint: stage3/best.pt          # relative to paths.runs_root
+trainable_prefixes: [perception.det_decoder, perception.bev_transformer, risk.]
+lr_groups:                                    # small learning rates (spec §16)
+  - {prefixes: [perception.det_decoder], lr: 2.0e-5, weight_decay: 1.0e-4}
+  - {prefixes: [perception.bev_transformer], lr: 1.0e-5, weight_decay: 1.0e-4}
+  - {prefixes: [risk.], lr: 1.0e-4, weight_decay: 1.0e-4}
+det_loss_weight: 1.0                          # total = risk_total + w * detection loss
+loop:
+  max_epochs: 5
+  patience: 2
+  monitor: val_pair_ap
+  mode: max
+  grad_clip_norm: 5.0
+  log_every_steps: 20

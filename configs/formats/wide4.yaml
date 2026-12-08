@@ -1,0 +1,11 @@
+# Four 120-degree views, as in 360_object_tracking (spec §9.1).
+# VERIFY (spec §22): read external/360_object_tracking for its sub-image yaws, FOV and
+# size; the values below are the spec fallback (0, 90, 180, 270 deg, 120 deg FOV).
+format_name: wide4
+camera_model: pinhole
+native_size: {width: 1106, height: 622}    # VERIFY: tracker sub-image size
+views:
+  - {view: front, yaw_deg: 0.0,   pitch_deg: 0.0, hfov_deg: 120.0, view_tag: "<FRONT VIEW>"}
+  - {view: left,  yaw_deg: 90.0,  pitch_deg: 0.0, hfov_deg: 120.0, view_tag: "<LEFT VIEW>"}
+  - {view: back,  yaw_deg: 180.0, pitch_deg: 0.0, hfov_deg: 120.0, view_tag: "<BACK VIEW>"}
+  - {view: right, yaw_deg: -90.0, pitch_deg: 0.0, hfov_deg: 120.0, view_tag: "<RIGHT VIEW>"}

@@ -1,0 +1,14 @@
+# Benchmark (spec §17 benchmark_report.py, Stage 5). One entry per format x condition; each
+# points to a graph cache and a trained Stage 3 run (<paths.runs_root>/<run_name>/best.pt).
+split: test
+splits_file: splits.json                 # in paths.data_root
+scenario_types_file: scenario_types.json # in paths.data_root: {scene name: scenario type}; optional
+edge_rule: future_closeness
+batch_size: 64
+device: auto
+report_dir: benchmark                    # in paths.runs_root
+entries:
+  - {format: nuscenes6, condition: matched_budget, model_ver: stage1_v1, run_name: stage3_nuscenes6}
+  - {format: equirect,  condition: matched_budget, model_ver: stage1_v1, run_name: stage3_equirect}
+  - {format: cube4,     condition: matched_budget, model_ver: stage1_v1, run_name: stage3_cube4}
+  - {format: wide4,     condition: matched_budget, model_ver: stage1_v1, run_name: stage3_wide4}

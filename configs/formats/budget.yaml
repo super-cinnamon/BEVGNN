@@ -1,0 +1,10 @@
+# Matched pixel budget: every format gets the same total pixel count, anchored on
+# Qwen-Drive's native input (6 views x 896 x 512 = 2,752,512 px). See spec §9.3.
+total_pixels: 2752512
+derived_sizes:
+  nuscenes6: {views: 6, width: 896,  height: 512}
+  equirect:  {views: 1, width: 2346, height: 1173}
+  cube4:     {views: 4, width: 830,  height: 830}
+  wide4:     {views: 4, width: 1106, height: 622}
+also_run_native: true           # second condition: each format at its native size
+budget_tolerance: 0.01          # allowed relative deviation of views*width*height from total_pixels

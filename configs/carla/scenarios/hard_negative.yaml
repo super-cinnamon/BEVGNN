@@ -8,3 +8,4 @@ params:
   lateral_m:        {min: 1.0, max: 3.0}
   along_m:          {min: -3.0, max: 3.0}
   agent_kind:       {choices: [vehicle, motorcycle, bicycle, walker]}
+  spacing_m:        {min: 6.0, max: 8.0}      # along-track spacing between same-side agents

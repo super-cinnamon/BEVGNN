@@ -1,0 +1,28 @@
+# Stage 3: train history encoder, GNN, heads and loss weights on cached graphs (spec §16).
+run_name: stage3
+seed: 0
+device: auto                    # auto | cpu | cuda
+# Which graph cache to read: <paths.graph_root>/<format>/<model_ver>/<edge_rule>/<scene>.pt
+format: equirect                # nuscenes6 | equirect | cube4 | wide4
+model_ver: stage1_v1
+edge_rule: future_closeness     # radius | knn | future_closeness | all
+splits_file: splits.json        # in paths.data_root: {"train": [scene names], "val": [...], "test": [...]}
+train_split: train
+val_split: val
+data_fraction: 1.0              # learning curves: 0.25 | 0.5 | 1.0 (by scene, seeded)
+batch_size: 32
+num_workers: 0
+ablation:
+  baseline: none                # none | no_edge | categorical_edge
+  with_query_vectors: true      # false zeroes the query-vector slice of every node card
+  query_slice: [0, 256]         # [start, stop) of the query vector in the node card (graphs/node_input.py)
+optimizer:
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+loop:
+  max_epochs: 50
+  patience: 8                   # epochs without improvement before stopping
+  monitor: val_pair_ap          # metric used for early stopping and best checkpoint
+  mode: max
+  grad_clip_norm: 5.0
+  log_every_steps: 50

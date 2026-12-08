@@ -1,0 +1,25 @@
+# Metric settings (spec §17).
+detection:                       # nuScenes-style centre-distance AP
+  dist_thresholds_m: [0.5, 1.0, 2.0, 4.0]
+  min_recall: 0.1                # recall points <= this are ignored (nuScenes)
+  min_precision: 0.1             # precision below this counts as 0, then rescaled (nuScenes)
+  recall_grid_points: 101
+direction:                       # detection recall vs azimuth around the ego
+  num_bins: 12
+  dist_threshold_m: 2.0
+tracking:
+  min_iou: 0.5                   # IoU360 below this cannot be a match
+graph_recall:
+  directed: true                 # false: an edge in either direction covers the pair
+risk:
+  fixed_precisions: [0.5, 0.8, 0.9]
+ego:
+  mask_overlap_frac: 0.5         # 2D: box covered by the ego mask above this = ego false positive
+  ego_radius_m: 1.5              # 3D: predicted centre within this of the ego origin = ego false positive
+  near_ego_radius_m: 3.0         # near-ego recall: ground-truth agents within this distance
+  match_dist_m: 2.0              # centre-distance threshold for near-ego recall
+compute:
+  patch_px: 14                   # vision-encoder patch size (verify for Qwen-Drive, spec §22)
+  spatial_merge: 2               # patches merged per token side (2 x 2 merge)
+  warmup_runs: 2
+  timed_runs: 10

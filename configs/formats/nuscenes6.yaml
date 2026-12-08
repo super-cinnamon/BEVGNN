@@ -1,0 +1,13 @@
+# nuScenes-like 6-camera layout (spec §9.1). Yaw: right-handed, + = left, degrees.
+# VERIFY (spec §22): yaws / FOVs against the nuScenes devkit calibration files, and the
+# exact view-tag text Qwen-Drive uses for its 8 canonical directions.
+format_name: nuscenes6
+camera_model: pinhole
+native_size: {width: 896, height: 512}     # Qwen-Drive native input size
+views:
+  - {view: front,       yaw_deg: 0.0,    pitch_deg: 0.0, hfov_deg: 70.0,  view_tag: "<FRONT VIEW>"}
+  - {view: front_left,  yaw_deg: 55.0,   pitch_deg: 0.0, hfov_deg: 70.0,  view_tag: "<FRONT LEFT VIEW>"}
+  - {view: front_right, yaw_deg: -55.0,  pitch_deg: 0.0, hfov_deg: 70.0,  view_tag: "<FRONT RIGHT VIEW>"}
+  - {view: back_left,   yaw_deg: 110.0,  pitch_deg: 0.0, hfov_deg: 70.0,  view_tag: "<BACK LEFT VIEW>"}
+  - {view: back_right,  yaw_deg: -110.0, pitch_deg: 0.0, hfov_deg: 70.0,  view_tag: "<BACK RIGHT VIEW>"}
+  - {view: back,        yaw_deg: 180.0,  pitch_deg: 0.0, hfov_deg: 110.0, view_tag: "<BACK VIEW>"}

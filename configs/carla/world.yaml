@@ -12,6 +12,7 @@ two_pass: true                   # false = single-pass fallback (cameras in pass
 replay_max_dev_m: 0.05           # replay_check fails above this actor position deviation
 replay_max_crash_dt_s: 0.1       # replay_check fails if crash timing differs by more
 replay_time_factor: 1.0
+replay_match_max_m: 5.0          # pass 2: max distance to match a replayed actor to its pass-1 id
 post_crash_s: 5.0                # keep recording this long after a collision (>= 5 s)
 drop_first_frames: 1             # frame 0 is dropped (spec §5.2, §6.2)
 settle_ticks: 20                 # ticks before the scenario starts (actors fall to ground)

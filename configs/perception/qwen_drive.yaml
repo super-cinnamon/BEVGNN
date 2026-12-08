@@ -8,6 +8,8 @@ perception_subdir: perception
 dtype: bfloat16
 attn_implementation: sdpa            # or flash_attention_2 (needs flash-attn)
 device: cuda
+# img_metas['dataset_type'] read by the official head (selects the occupancy range only).
+img_metas_dataset_type: nuscenes
 
 input_width_px: 896                  # official IMAGE_SIZE
 input_height_px: 512
@@ -40,7 +42,9 @@ new_logit_prior: 0.01               # initial sigmoid probability of zero-initia
 # Module paths inside QwenDrivePerception (official code, read at v1.0).
 class_layer_parent: bev_modeling.head.cls_branches   # ModuleList, one Sequential per decoder layer
 class_layer_index: -1                                # last Linear of each Sequential
-num_classes_attrs: [bev_modeling.head.num_classes, bev_modeling.head.cls_out_channels]
+# The official NMSFreeCoder (get_bboxes) is not used after the swap: use extract_queries.py.
+num_classes_attrs: [bev_modeling.head.num_classes, bev_modeling.head.cls_out_channels,
+                    bev_modeling.head.bbox_coder.num_classes]
 decoder_module: bev_modeling.head.transformer.decoder  # output (inter_states [L, Q, B, D], refs)
 head_module: bev_modeling.head                       # output dict: all_cls_scores, all_bbox_preds, seg_preds
 encoder_module: bev_modeling.head.transformer.encoder  # owns point_sampling (BEV cross-attention)
