@@ -1,0 +1,78 @@
+# Qwen-Drive-1.0 perception wrapper (spec §10). Values marked "official" mirror
+# external/Qwen-Drive-1.0/src/qwen_drive_perception/configuration_perception.py.
+
+# Release layout: <paths.qwen_drive_checkpoint>/<vlm_subdir> holds the VLM,
+# <perception_subdir> the BEV perception head (0.5 GB). Planning expert is never loaded.
+vlm_subdir: "."
+perception_subdir: perception
+dtype: bfloat16
+attn_implementation: sdpa            # or flash_attention_2 (needs flash-attn)
+device: cuda
+
+input_width_px: 896                  # official IMAGE_SIZE
+input_height_px: 512
+# The official processor caps the pixels per image (dataset.smart_resize max_pixels).
+# The equirect format (2346 x 1173) exceeds it: raise it for that format.
+processor_max_pixels: 2752512
+
+# Detection decoder (official).
+num_queries: 900
+num_decoder_layers: 6
+query_dim: 256
+official_det_classes: [vehicle, czone_sign, bicycle, generic_object, pedestrian, traffic_cone, barrier]
+
+# New class layer: each fine class (dataset/categories.yaml) starts from the weights of
+# the official class named here (spec §10.2 class_head.py). Unlisted classes start at zero.
+class_init_from:
+  car: vehicle
+  van: vehicle
+  truck: vehicle
+  bus: vehicle
+  motorcycle: bicycle               # official taxonomy has no motorcycle class
+  scooter: bicycle
+  bicycle: bicycle
+  pedestrian: pedestrian
+# Attribute logits appended after the class logits (must match export's attribute table).
+attribute_names: [vehicle.moving, vehicle.stopped, vehicle.parked, vehicle.door_open,
+                  cycle.with_rider, cycle.without_rider, pedestrian.moving, pedestrian.standing]
+new_logit_prior: 0.01               # initial sigmoid probability of zero-initialised rows
+
+# Module paths inside QwenDrivePerception (official code, read at v1.0).
+class_layer_parent: bev_modeling.head.cls_branches   # ModuleList, one Sequential per decoder layer
+class_layer_index: -1                                # last Linear of each Sequential
+num_classes_attrs: [bev_modeling.head.num_classes, bev_modeling.head.cls_out_channels]
+decoder_module: bev_modeling.head.transformer.decoder  # output (inter_states [L, Q, B, D], refs)
+head_module: bev_modeling.head                       # output dict: all_cls_scores, all_bbox_preds, seg_preds
+encoder_module: bev_modeling.head.transformer.encoder  # owns point_sampling (BEV cross-attention)
+view_transform_module: bev_modeling.view_trans          # owns coord_preparing (depth lift)
+occupancy_modules: [bev_modeling.head.transformer.occ_decoder, bev_modeling.head.transformer.occ_pred_head]
+
+# Official map classes and their names in dataset/bev_map.yaml.
+official_map_classes: [background, driveable_surface, road_line, road_edge, crosswalk, walkway]
+map_class_to_ours:
+  background: background
+  driveable_surface: driveable
+  road_line: road_line
+  road_edge: road_edge
+  crosswalk: crosswalk
+  walkway: walkway
+
+# Depth lift frustum (official FRUSTUM_RANGE / FRUSTUM_SIZE).
+depth:
+  min_m: 1.0
+  max_m: 60.0
+  step_m: 0.5
+  pixel_stride: 16                  # ViT patch size: one frustum column per patch
+  eps_m: 1.0e-5                     # points closer than this are "behind" the camera
+
+# View tags (ordinary text tokens in the prompt, spec §9.1).
+view_tags:
+  front: "<FRONT VIEW>"
+  front-left: "<FRONT LEFT VIEW>"
+  front-right: "<FRONT RIGHT VIEW>"
+  left: "<LEFT VIEW>"
+  right: "<RIGHT VIEW>"
+  back-left: "<BACK LEFT VIEW>"
+  back-right: "<BACK RIGHT VIEW>"
+  back: "<BACK VIEW>"
+  panorama: "<PANORAMA VIEW>"

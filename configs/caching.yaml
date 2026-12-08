@@ -1,0 +1,7 @@
+# Stage 2 caching (spec §14). Nothing learns here.
+formats: [equirect, nuscenes6, cube4, wide4]
+model_version: stage1_v1        # sub-folder name of the perception cache: cache/<format>/<model_version>/
+edge_rules: [radius, knn, future_closeness, all]
+risky_recall_min: 0.99          # Stage 2 checkpoint: graph recall of risky pairs must be ~100% (spec §17)
+cleanup_dirs: [images, inst]    # per-scene raw sub-folders deleted by cleanup.py (spec §20)
+cleanup_dry_run: true           # log what would be deleted without deleting

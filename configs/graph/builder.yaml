@@ -1,0 +1,9 @@
+# Which pairs of agents get an edge. See spec §13.3.
+edge_rule: future_closeness     # one of: radius | knn | future_closeness | all
+radius_m: 20.0                  # used by: radius
+knn_k: 2                        # used by: knn
+close_now_m: 8.0                # future_closeness: always connect if closer than this
+close_future_m: 4.0             # future_closeness: connect if closest approach below this
+all_pairs_max_m: 50.0           # used by: all
+confidence_floor: 0.2           # drop detections below this before building the graph
+directed: true                  # store every pair in both directions

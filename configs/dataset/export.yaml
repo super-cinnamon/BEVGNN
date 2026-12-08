@@ -1,0 +1,77 @@
+# Dataset export (spec §6). Reads <paths.raw_root>/<scene>/ (common/raw_format.py) and writes
+# <paths.data_root>/ (spec §6.1).
+dataset_version: "2.0"
+version_dir: v2.0               # nuScenes-style JSON tables folder
+sample_period_s: 0.1            # 10 Hz samples (spec §4)
+keyframe_every: 5               # 2 Hz keyframes = every 5th sample (spec §4)
+drop_first_frames: 1            # frame 0 of each scene is dropped (spec §6.2 audit fix)
+rigs_to_export: [dash360]
+image_ext: .jpg
+mask_ext: .png
+face_fov_deg: 90.0              # cube faces
+annotation_max_range_m: 80.0    # sample_annotation only within this range of the ego
+derive_kinematics_for: [pedestrian]   # velocity / accel from positions, not CARLA (spec §6.2)
+gravity_mps2: 9.81              # kinematic lean (spec §5.2)
+xodr_dir_name: maps             # OpenDRIVE files: <raw_root>/<xodr_dir_name>/<town>.xodr (or <scene>/map.xodr)
+xodr_scene_file: map.xodr
+
+motion:
+  moving_speed_mps: 0.3         # below: stopped / standing
+
+# CARLA semantic tags in the instance PNG R channel.
+# VERIFY (spec §22): tag ids for CARLA >= 0.9.14 (Pedestrian 12, Rider 13, Car 14, Truck 15,
+# Bus 16, Train 17, Motorcycle 18, Bicycle 19); check on one rendered frame.
+semantic_tags:
+  rider: 13
+  vehicles: [14, 15, 16, 17, 18, 19]
+  pedestrian: 12
+
+ego_mask_values: {none: 0, ego_vehicle: 1, ego_rider: 2}
+
+# Expected direction (right-handed yaw, pitch, degrees, ego frame) of every cube channel.
+# Channels are named from the *measured* face direction (spec §6.2 channel-name fix).
+channel_directions:
+  CUBE_F: [0.0, 0.0]
+  CUBE_L: [90.0, 0.0]
+  CUBE_B: [180.0, 0.0]
+  CUBE_R: [-90.0, 0.0]
+  CUBE_U: [0.0, 90.0]
+  CUBE_D: [0.0, -90.0]
+channel_match_tolerance_deg: 15.0
+
+attributes:
+  - vehicle.moving
+  - vehicle.stopped
+  - vehicle.parked
+  - cycle.with_rider
+  - cycle.without_rider
+  - pedestrian.moving
+  - pedestrian.standing
+cycle_classes: [motorcycle, scooter, bicycle]
+
+# Ground-truth MOT tracks on the equirect frame (spec §6.4). Size = equirect format of
+# configs/formats/budget.yaml so the boxes match the tracker input.
+mot:
+  width_px: 2346
+  height_px: 1173
+  max_range_m: 80.0
+  min_visible_px: 20            # summed over cube faces; needs the visibility table
+  max_box_width_frac: 0.5       # boxes wider than this fraction of W (camera inside box) are dropped
+
+bev:
+  sample_step_m: 0.5            # reference-line sampling step
+  query_margin_m: 5.0           # extra radius when selecting map geometry around the ego
+  line_width_m: 0.15
+  edge_width_m: 0.3
+  # Painted in this order; later classes overwrite earlier ones.
+  paint_order: [walkway, driveable, crosswalk, road_edge, road_line]
+  lane_type_classes:
+    driving: driveable
+    bidirectional: driveable
+    parking: driveable
+    biking: driveable
+    entry: driveable
+    exit: driveable
+    onRamp: driveable
+    offRamp: driveable
+    sidewalk: walkway

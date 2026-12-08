@@ -1,0 +1,12 @@
+# A car overtaking on the left turns right across the PTW's path.
+scenario_type: right_hook
+duration_s: 20.0
+densities: [low, medium]
+params:
+  ego_speed_mps:    {min: 6.0, max: 11.0}
+  start_ahead_m:    {min: -6.0, max: 2.0}
+  lateral_offset_m: {min: 2.8, max: 3.6}
+  speed_delta_mps:  {min: 2.0, max: 5.0}
+  trigger_time_s:   {min: 2.0, max: 5.0}
+  turn_rate_rps:    {min: 0.25, max: 0.45}
+  turn_s:           {min: 2.5, max: 4.0}

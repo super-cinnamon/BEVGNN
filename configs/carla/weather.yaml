@@ -1,0 +1,9 @@
+# Weather presets per split (spec §3.2). Names are carla.WeatherParameters presets.
+# Test presets must match dataset/splits.yaml: held_out_weathers.
+presets:
+  train: [ClearNoon, CloudyNoon, WetNoon, MidRainyNoon, ClearSunset, CloudySunset, ClearNight]
+  val:   [ClearNoon, WetSunset, CloudyNight]
+  test:  [HardRainSunset, WetCloudyNight]
+# Substring of the preset name -> time of day stored in `scene`.
+time_of_day_keywords: {Noon: day, Sunset: sunset, Night: night}
+default_time_of_day: day

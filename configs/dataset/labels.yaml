@@ -2,3 +2,36 @@
 # The `actions` list order defines action class indices everywhere (node head, metrics).
 label_version: "2.0"
 actions: [moving, stopped, parked, turning, lane_change, crossing, filtering, overtaking]
+
+# --- Pair labels (labels/pair_future.py) ---------------------------------------------
+pair_radius_m: 50.0              # ordered pairs whose centres are within this at sample t
+horizon_s: 5.0                   # look-ahead window [t, t + horizon]
+time_tolerance_s: 0.01           # slack when comparing simulator times
+keep_incomplete_future: false    # false: drop samples whose future < horizon (future_mask.py)
+conflict_gap_m: 1.0              # delta: y_conflict = min gap < delta, or a collision
+collision_event_type: collision  # event.event_type of collision-sensor events
+# Risk levels, checked from the first rule down; first match wins, otherwise level 0.
+# A rule matches when min_gap_m <= max_gap_m and t_min_s <= max_time_s.
+collision_level: 3               # level given to any pair that collides within the horizon
+risk_levels:
+  - {level: 3, max_gap_m: 0.0, max_time_s: 5.0}
+  - {level: 2, max_gap_m: 1.0, max_time_s: 3.0}
+  - {level: 1, max_gap_m: 2.5, max_time_s: 5.0}
+
+# --- Actions (labels/actions.py) -------------------------------------------------------
+# One action per instance per sample: the first entry of `action_priority` whose rule fires.
+action_priority: [parked, stopped, crossing, lane_change, filtering, overtaking, turning, moving]
+action_rules:
+  stopped_speed_mps: 0.3              # below this an agent is stopped
+  parked_max_scene_speed_mps: 0.3     # a non-pedestrian that never exceeds this in the scene is parked
+  turning_yaw_rate_rps: 0.15          # |yaw rate| above this is turning
+  lane_change_window_s: 1.0           # compare lane ids at t - w and t + w
+  crossing_lane_types: [Driving]      # pedestrian on these lane types is crossing
+  pedestrian_classes: [pedestrian]
+  ptw_classes: [motorcycle, scooter, bicycle]
+  vehicle_classes: [car, van, truck, bus]
+  same_direction_max_deg: 30.0        # heading difference for "same direction" traffic
+  alongside_longitudinal_m: 3.0       # |dx| in the passer's frame: the other agent is alongside
+  filtering_lateral_m: 2.5            # PTW passing a vehicle with |dy| below this is filtering
+  overtaking_lateral_m: 5.0           # any agent passing another with |dy| below this is overtaking
+  passing_min_speed_diff_mps: 1.0     # passer must be at least this much faster

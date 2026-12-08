@@ -1,0 +1,16 @@
+# Dataset audit (spec §8). Thresholds for the check groups.
+max_images_checked: 50          # instance / mask images opened per check (sampled)
+max_speed_mps:
+  pedestrian: 6.0
+  default: 60.0
+velocity_consistency_mps: 1.0   # |annotated v - finite difference of positions| tolerance
+pedestrian_zero_velocity_frac_max: 0.5  # warn if more moving pedestrians have zero velocity
+quaternion_norm_tol: 1.0e-3
+level_tol_rad: 1.0e-3           # ego_pose must be yaw-only
+expected_channels: [CUBE_F, CUBE_R, CUBE_B, CUBE_L, CUBE_U, CUBE_D]
+channel_direction_tol_deg: 15.0
+conflict_rate_range: [0.001, 0.2]   # fraction of pairs with y_conflict
+max_lean_rad: 1.0
+lean_imu_rmse_warn_rad: 0.1
+min_ego_mask_coverage: 0.001    # fraction of pixels on the face with the most ego pixels
+unannotated_vehicle_px_max: 50  # per image, vehicle pixels with no instance row

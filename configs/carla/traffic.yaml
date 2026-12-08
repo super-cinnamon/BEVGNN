@@ -1,0 +1,25 @@
+# Background traffic (spec §5.2 traffic_spawner). Counts per density level.
+densities:
+  low:    {vehicles: 20, walkers: 20, parked: 10, ptw_fraction: 0.10}
+  medium: {vehicles: 50, walkers: 50, parked: 25, ptw_fraction: 0.15}
+  high:   {vehicles: 90, walkers: 90, parked: 40, ptw_fraction: 0.20}
+global_distance_to_leading_m: 2.5
+speed_difference_pct: 10.0       # traffic manager: % below the speed limit
+walker_cross_fraction: 0.2       # fraction of walkers allowed to cross roads
+walker_run_fraction: 0.1
+walker_speed_mps: [1.0, 1.6]
+parked_lateral_offset_m: 2.5     # parked actors: shift from a lane spawn point to the kerb side
+role_names:                      # CARLA role_name attribute -> raw role (common/raw_format.py)
+  hero: ego
+  scenario: scenario
+  background: background
+  parked: parked
+  walker: walker
+# Blueprint pools for scripted scenario actors, by kind (scenario plans name a kind only).
+# door_car models must support carla.VehicleDoor (CARLA >= 0.9.14). VERIFY (spec §22).
+scenario_blueprints:
+  vehicle:    [vehicle.audi.a2, vehicle.tesla.model3, vehicle.toyota.prius, vehicle.nissan.patrol]
+  door_car:   [vehicle.lincoln.mkz_2020, vehicle.mercedes.coupe_2020, vehicle.dodge.charger_2020]
+  motorcycle: [vehicle.yamaha.yzf, vehicle.kawasaki.ninja, vehicle.vespa.zx125]
+  bicycle:    [vehicle.bh.crossbike, vehicle.gazelle.omafiets, vehicle.diamondback.century]
+  walker:     [walker.pedestrian.0001, walker.pedestrian.0005, walker.pedestrian.0010, walker.pedestrian.0020]

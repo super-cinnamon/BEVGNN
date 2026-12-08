@@ -1,0 +1,15 @@
+# Near-miss variants: a crossing or cut-in conflict that misses by a sampled margin.
+scenario_type: near_miss
+duration_s: 20.0
+densities: [low, medium]
+params:
+  variant:           {choices: [crossing, cut_in]}
+  ego_speed_mps:     {min: 8.0, max: 14.0}
+  conflict_ahead_m:  {min: 30.0, max: 50.0}
+  side:              {choices: [left, right]}
+  crosser_speed_mps: {min: 6.0, max: 12.0}
+  miss_margin_s:     {min: 0.4, max: 1.2}     # crosser clears the path this long before ego
+  gap_ahead_m:       {min: 8.0, max: 15.0}
+  lane_width_m:      {min: 3.2, max: 3.6}
+  trigger_time_s:    {min: 2.0, max: 5.0}
+  manoeuvre_s:       {min: 1.0, max: 2.0}

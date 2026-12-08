@@ -1,0 +1,42 @@
+# Stage 1 (spec §16): train depth lift, BEV transformer, detection decoder (new class layer)
+# and map head; vision encoder and VLM frozen. Run once per format with the same budget.
+seed: 0
+epochs: 24
+batch_size: 1
+num_workers: 4
+keyframe_every: 5                    # 2 Hz keyframes from 10 Hz samples
+nuscenes_ratio: 0.3                  # fraction of each epoch drawn from nuScenes
+epoch_size: 8000                     # samples per epoch (CARLA + nuScenes)
+grad_clip_norm: 35.0
+early_stop_patience: 3               # epochs without validation mAP gain
+trainable_prefixes:
+  - bev_modeling.adaptor
+  - bev_modeling.vit_neck
+  - bev_modeling.depth_net
+  - bev_modeling.view_trans
+  - bev_modeling.uvtr_query_proj
+  - bev_modeling.head
+lr_groups:
+  - {prefixes: [bev_modeling], lr: 2.0e-4, weight_decay: 0.01}
+loss:
+  cls_weight: 2.0                    # L_det = sum_layers (2 focal + 0.75 L1), tech report
+  box_l1_weight: 0.75
+  attr_weight: 0.5
+  focal_alpha: 0.25
+  focal_gamma: 2.0
+  # Per-dimension weights of the box L1 (cx, cy, log w, log l, cz, log h, sin, cos, vx, vy).
+  code_weights: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.2, 0.2]
+  map_focal_weight: 100.0            # L_map = 100 focal + Lovasz
+  map_lovasz_weight: 1.0
+# nuScenes category name -> fine class (others ignored). Keeps original motorcycle / bicycle.
+nuscenes_class_map:
+  vehicle.car: car
+  vehicle.truck: truck
+  vehicle.bus.bendy: bus
+  vehicle.bus.rigid: bus
+  vehicle.motorcycle: motorcycle
+  vehicle.bicycle: bicycle
+  human.pedestrian.adult: pedestrian
+  human.pedestrian.child: pedestrian
+  human.pedestrian.construction_worker: pedestrian
+  human.pedestrian.police_officer: pedestrian

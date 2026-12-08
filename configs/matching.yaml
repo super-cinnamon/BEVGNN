@@ -1,0 +1,9 @@
+# Matching thresholds (spec §12).
+query_track_min_iou: 0.3        # reject query <-> track pairs below this IoU360
+query_gt_max_dist_m: 2.0        # reject query <-> ground-truth pairs farther than this (BEV centre)
+equirect_width_px: 2346         # panorama the tracker runs on (formats/budget.yaml: equirect)
+equirect_height_px: 1173
+# Position of the 360 camera centre in the ego frame, metres. The equirect frame is level
+# (spec §4), so ego -> camera is a pure translation. Overridden by the per-scene mount
+# (calibrated_sensor) when available.
+camera_xyz_m: [0.0, 0.0, 1.4]

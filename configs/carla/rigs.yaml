@@ -1,0 +1,40 @@
+# Camera rigs (spec §5.2 rig_builder). Angles are CARLA convention (degrees, left-handed:
+# yaw +90 = right). Faces of the dash360 cube are attached at the per-scene ego mount.
+enabled: [dash360]
+rgb_attributes:                  # applied to every RGB camera, values passed as strings
+  exposure_mode: manual          # manual exposure: no auto-exposure flicker between faces
+  shutter_speed: "200.0"
+  iso: "100.0"
+  fstop: "8.0"
+  bloom_intensity: "0.0"
+  lens_flare_intensity: "0.0"
+  motion_blur_intensity: "0.0"
+  motion_blur_max_distortion: "0.0"
+  # VERIFY (spec §22): CARLA exposes no explicit depth-of-field switch; a large fstop and
+  # focal_distance keep everything in focus. Check names against the CARLA version used.
+  focal_distance: "1000.0"
+image_jpeg_quality: 95
+rigs:
+  dash360:
+    mount: dash360_mount         # use the per-scene ego mount from ego.yaml (+ jitter)
+    fixed_location_m: [0.0, 0.0, 0.0]
+    fov_deg: 90.0
+    width_px: 1024
+    height_px: 1024
+    sensor_types: [rgb, instance]
+    faces:
+      F: {channel: CUBE_F, pitch_deg: 0.0,   yaw_deg: 0.0,   roll_deg: 0.0}
+      R: {channel: CUBE_R, pitch_deg: 0.0,   yaw_deg: 90.0,  roll_deg: 0.0}
+      B: {channel: CUBE_B, pitch_deg: 0.0,   yaw_deg: 180.0, roll_deg: 0.0}
+      L: {channel: CUBE_L, pitch_deg: 0.0,   yaw_deg: -90.0, roll_deg: 0.0}
+      U: {channel: CUBE_U, pitch_deg: 90.0,  yaw_deg: 0.0,   roll_deg: 0.0}
+      D: {channel: CUBE_D, pitch_deg: -90.0, yaw_deg: 0.0,   roll_deg: 0.0}
+  bike_dash:                     # optional forward dash camera, fixed on the bike
+    mount: fixed
+    fixed_location_m: [0.6, 0.0, 1.1]
+    fov_deg: 110.0
+    width_px: 1280
+    height_px: 720
+    sensor_types: [rgb]
+    faces:
+      F: {channel: BIKE_DASH, pitch_deg: -5.0, yaw_deg: 0.0, roll_deg: 0.0}

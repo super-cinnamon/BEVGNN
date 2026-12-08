@@ -1,0 +1,20 @@
+# Node and edge features of the scene graph (spec §13).
+horizon_s: 5.0                  # look-ahead horizon T_h for t*, d* (spec §13.3)
+history_len: 5                  # T: frames stacked per track, current frame last (spec §13.1)
+query_dim: 256                  # D: Qwen-Drive decoder query size (verify, spec §22)
+use_query_vectors: true         # ablation (spec §16): false drops the query block from node cards
+class_prob_activation: sigmoid  # sigmoid (focal-loss DETR heads) | softmax
+normalise_edges: true           # divide edge features by the constants below
+eps: 1.0e-6                     # guards divisions (|v|^2, |p|)
+ego_track_id: -2                # track id reserved for the ego node (untracked detections use -1)
+norm:                           # node state normalisation: (x/50, y/50, vx/30, vy/30, cos, sin, w/5, l/10)
+  pos_m: 50.0
+  vel_mps: 30.0
+  width_m: 5.0
+  length_m: 10.0
+kalman:                         # constant-velocity Kalman filter on tracked positions (track_velocity.py)
+  dt_s: 0.1                     # 10 Hz samples (spec §4)
+  accel_noise_mps2: 2.0         # white-acceleration process noise (std)
+  meas_noise_m: 0.5             # BEV centre measurement noise (std)
+  init_vel_std_mps: 10.0        # prior std of the unknown initial velocity
+  min_observations: 2           # has_history = at least this many observations so far

@@ -1,0 +1,19 @@
+# CARLA world settings for data generation (spec §5).
+carla_version: "0.9.15"          # must match the server and the `carla` client package
+host: localhost
+port: 2000
+tm_port: 8000
+timeout_s: 30.0
+sync_mode: true
+fixed_delta_seconds: 0.1         # 10 Hz simulation = 10 Hz samples (spec §4)
+towns: [Town01, Town02, Town03, Town04, Town05, Town06, Town07, Town10HD]
+disable_parked_vehicles: true    # remove map-placed parked cars (no actor ids, spec §5.2)
+two_pass: true                   # false = single-pass fallback (cameras in pass 1, spec §5.1)
+replay_max_dev_m: 0.05           # replay_check fails above this actor position deviation
+replay_max_crash_dt_s: 0.1       # replay_check fails if crash timing differs by more
+replay_time_factor: 1.0
+post_crash_s: 5.0                # keep recording this long after a collision (>= 5 s)
+drop_first_frames: 1             # frame 0 is dropped (spec §5.2, §6.2)
+settle_ticks: 20                 # ticks before the scenario starts (actors fall to ground)
+lean_mode: B                     # B = lean as metadata only (default); A_prime = posed ego, level cameras
+gravity_mps2: 9.81

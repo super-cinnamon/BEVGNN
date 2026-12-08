@@ -1,0 +1,10 @@
+# Hard negatives: agents 1-3 m from the ego moving alongside without conflict (spec §5.2, §19.5).
+scenario_type: hard_negative
+duration_s: 20.0
+densities: [low, medium, high]
+params:
+  ego_speed_mps:    {min: 5.0, max: 12.0}
+  n_agents:         {choices: [1, 2, 3]}
+  lateral_m:        {min: 1.0, max: 3.0}
+  along_m:          {min: -3.0, max: 3.0}
+  agent_kind:       {choices: [vehicle, motorcycle, bicycle, walker]}

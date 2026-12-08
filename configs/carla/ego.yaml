@@ -1,0 +1,24 @@
+# Ego vehicle (spec §5.2 ego_spawner, §19.5). Motorcycles and scooters only.
+role_name: hero
+blueprints:
+  - vehicle.harley-davidson.low_rider
+  - vehicle.kawasaki.ninja
+  - vehicle.yamaha.yzf
+  - vehicle.vespa.zx125
+# Per-model dash360 mount: camera rig centre relative to the ego actor origin, CARLA
+# convention (metres, x forward, y right, z up). VERIFY (spec §22): measure on each model.
+mounts:
+  vehicle.harley-davidson.low_rider: {x_m: 0.10, y_m: 0.0, z_m: 1.55}
+  vehicle.kawasaki.ninja:            {x_m: 0.15, y_m: 0.0, z_m: 1.50}
+  vehicle.yamaha.yzf:                {x_m: 0.15, y_m: 0.0, z_m: 1.50}
+  vehicle.vespa.zx125:               {x_m: 0.05, y_m: 0.0, z_m: 1.45}
+# Uniform per-scene jitter applied to the dash360 mount only: value drawn in [-a, +a].
+mount_jitter:
+  x_m: 0.05
+  y_m: 0.03
+  z_m: 0.05
+  pitch_deg: 2.0
+  yaw_deg: 2.0
+  roll_deg: 1.0
+target_speed_kmh: [25.0, 50.0]   # ego autopilot desired speed range
+ignore_lights_pct: 0.0

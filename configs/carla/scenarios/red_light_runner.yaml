@@ -1,0 +1,10 @@
+# A vehicle crosses the PTW's path from the side (runs a red light).
+scenario_type: red_light_runner
+duration_s: 20.0
+densities: [low, medium]
+params:
+  ego_speed_mps:      {min: 8.0, max: 14.0}
+  conflict_ahead_m:   {min: 30.0, max: 50.0}
+  side:               {choices: [left, right]}
+  crosser_speed_mps:  {min: 8.0, max: 14.0}
+  time_offset_s:      {min: -0.3, max: 0.3}   # arrival time at the conflict point minus ego's

@@ -1,0 +1,17 @@
+# GNN backbone sizes (spec §15). Node input size F and edge size come from the cached graphs.
+hidden_dim: 64                 # node embedding size d
+history:
+  mlp_hidden_dim: 64           # per-time-step MLP before the GRU
+  gru_layers: 1
+num_layers: 2                  # K message-passing layers (spec §15: default 2)
+num_heads: 2                   # attention heads; hidden_dim must be divisible by it
+ffn_mult: 2                    # feed-forward width = ffn_mult * hidden_dim
+dropout: 0.1
+leaky_relu_slope: 0.2          # GATv2 attention non-linearity
+conf_bias_scale: 1.0           # logit += scale * log(conf_sender + conf_eps); 0 disables it
+conf_eps: 1.0e-3
+message_passing: true          # false = no-edge baseline (pairs still scored by the edge head)
+categorical_edges:             # roadscene2vec-style baseline (model/baselines.py)
+  enabled: false
+  distance_bins_m: [4.0, 7.0, 10.0, 16.0, 25.0]   # near_coll, super_near, very_near, near, visible
+  direction_sectors: 4         # front, left, rear, right (receiver frame)

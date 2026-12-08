@@ -1,0 +1,20 @@
+# 360_object_tracking (github.com/SpaceTimeLab/360_object_tracking), run in its own conda env
+# (paths.tracker_env) through a subprocess (spec §11). Defaults follow Object_Tracking.py.
+conda_executable: conda
+tracker_type: strongsort             # strongsort (submodule) or deepsort (in-repo fallback)
+reid_checkpoint: deep_sort/deep/checkpoint/ckpt.t7   # relative to the tracker repo
+fov_deg: 120                         # sub-image field of view (wide4 layout)
+thetas_deg: [0, 90, 180, 270]        # sub-image yaw
+phis_deg: [-10, -10, -10, -10]       # sub-image pitch
+sub_image_px: 640                    # min_size in Object_Tracking.py
+score_threshold: 0.4
+nms_threshold: 0.45
+prevent_different_classes_match: true
+match_across_boundary: true
+# YOLO (COCO-80 contiguous) indices to track: person, bicycle, car, motorcycle, bus, truck.
+track_yolo_classes: [0, 1, 2, 3, 5, 7]
+frame_glob: "*.jpg"
+timeout_s: 7200
+ego_filter:
+  mask_overlap_max: 0.5              # drop 2D detections covered more than this by the ego mask
+  ego_radius_m: 1.5                  # drop 3D detections closer than this to the ego origin

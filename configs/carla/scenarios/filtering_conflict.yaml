@@ -1,0 +1,13 @@
+# The PTW filters between two slow lanes; one vehicle drifts into the gap.
+scenario_type: filtering_conflict
+duration_s: 20.0
+densities: [medium, high]
+params:
+  ego_speed_mps:     {min: 4.0, max: 8.0}
+  queue_speed_mps:   {min: 0.0, max: 2.0}
+  half_gap_m:        {min: 1.5, max: 2.0}
+  drifter_ahead_m:   {min: 6.0, max: 20.0}
+  side:              {choices: [left, right]}
+  drift_m:           {min: 0.8, max: 1.6}
+  trigger_time_s:    {min: 1.0, max: 4.0}
+  manoeuvre_s:       {min: 1.0, max: 2.0}
