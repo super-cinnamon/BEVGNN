@@ -41,6 +41,7 @@ SOURCE_CARLA = "carla"
 SOURCE_NUSCENES = "nuscenes"
 TABLE_NAMES = ("sample", "sample_annotation", "instance", "category", "attribute", "ego_pose", "sample_data",
                "calibrated_sensor")
+OPTIONAL_TABLE_NAMES = ("scene",)  # read when present (needed by tables_for_scenes)
 
 
 @dataclass
@@ -185,7 +186,22 @@ def load_tables(table_dir: Path) -> dict[str, dict[str, dict]]:
     Returns:
         name -> token -> row.
     """
-    return {name: {row["token"]: row for row in read_json(table_dir / f"{name}.json")} for name in TABLE_NAMES}
+    names = TABLE_NAMES + tuple(n for n in OPTIONAL_TABLE_NAMES if (Path(table_dir) / f"{n}.json").exists())
+    return {name: {row["token"]: row for row in read_json(Path(table_dir) / f"{name}.json")} for name in names}
+
+
+def tables_for_scenes(tables: dict[str, dict[str, dict]], scene_names: set[str]) -> dict[str, dict[str, dict]]:
+    """
+    Copy of `tables` whose `sample` table keeps only samples of the named scenes.
+
+    Keyframes are drawn from `sample` (TableSource), so this restricts training to those
+    scenes; the other tables are only looked up by token and stay whole.
+    """
+    if "scene" not in tables:
+        raise KeyError("tables_for_scenes needs the scene table (scene.json)")
+    keep = {token for token, row in tables["scene"].items() if row["name"] in scene_names}
+    samples = {token: row for token, row in tables["sample"].items() if row["scene_token"] in keep}
+    return {**tables, "sample": samples}
 
 
 def annotations_by_sample(annotations: dict[str, dict]) -> dict[str, list[dict]]:
@@ -232,10 +248,17 @@ class TargetVocab:
     attribute_names: list[str]          # attribute order of the class head
 
 
+def visible_enough(ann: dict, instance: dict, min_visible_px: int) -> bool:
+    """False for a non-ego annotation whose `visible_px` (when present) is below min_visible_px."""
+    px = ann.get("visible_px")
+    return px is None or instance.get("is_ego", False) or px >= min_visible_px
+
+
 def build_targets(anns: list[dict], ego_pose: dict, tables: dict[str, dict[str, dict]],
-                  vocab: TargetVocab) -> DetTargets:
+                  vocab: TargetVocab, min_visible_px: int = 0) -> DetTargets:
     """
-    Ego-frame DetTargets of one sample; annotations of unmapped categories are skipped.
+    Ego-frame DetTargets of one sample; annotations of unmapped categories are skipped, and so
+    are fully occluded ones (`visible_px` below min_visible_px; rows without it are kept).
 
     `is_ego` comes from the instance row (our export marks the ego; nuScenes has none).
     """
@@ -243,7 +266,7 @@ def build_targets(anns: list[dict], ego_pose: dict, tables: dict[str, dict[str, 
     for ann in anns:
         instance = tables["instance"][ann["instance_token"]]
         category = tables["category"][instance["category_token"]]["name"]
-        if category not in vocab.category_to_class:
+        if category not in vocab.category_to_class or not visible_enough(ann, instance, min_visible_px):
             continue
         boxes.append(annotation_to_ego_box(ann, ego_pose))
         labels.append(vocab.category_to_class[category])
@@ -269,11 +292,13 @@ class TableSource:
         view_provider: sample_token -> list[ViewInput] (format-specific).
         map_provider: optional sample_token -> [400, 200] map labels (None when absent).
         keyframe_every: fallback keyframe period when tables have no is_keyframe flag.
+        min_visible_px: drop GT boxes with fewer visible pixels (0 keeps all; see build_targets).
     """
 
     def __init__(self, name: str, tables: dict[str, dict[str, dict]], vocab: TargetVocab,
                  view_provider: Callable[[str], list[ViewInput]],
-                 map_provider: Callable[[str], np.ndarray | None] | None, keyframe_every: int) -> None:
+                 map_provider: Callable[[str], np.ndarray | None] | None, keyframe_every: int,
+                 min_visible_px: int = 0) -> None:
         self.name = name
         self.tables = tables
         self.vocab = vocab
@@ -281,6 +306,7 @@ class TableSource:
         self.map_provider = map_provider
         self.tokens = select_keyframes(list(self.tables["sample"].values()), keyframe_every)
         self.anns = annotations_by_sample(self.tables["sample_annotation"])
+        self.min_visible_px = min_visible_px
         self.ego_pose_token = {r["sample_token"]: r["ego_pose_token"] for r in self.tables["sample_data"].values()}
         log.info("%s source: %d keyframes", name, len(self.tokens))
 
@@ -291,6 +317,7 @@ class TableSource:
         """Views, ego-frame targets and map labels of the index-th keyframe."""
         token = self.tokens[index]
         ego_pose = self.tables["ego_pose"][self.ego_pose_token[token]]
-        targets = build_targets(self.anns.get(token, []), ego_pose, self.tables, self.vocab)
+        targets = build_targets(self.anns.get(token, []), ego_pose, self.tables, self.vocab,
+                                self.min_visible_px)
         map_labels = self.map_provider(token) if self.map_provider is not None else None
         return Stage1Sample(token, self.name, self.view_provider(token), targets, map_labels)

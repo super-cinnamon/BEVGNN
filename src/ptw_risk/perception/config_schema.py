@@ -42,6 +42,10 @@ class DataLayoutConfig:
     # Smoke tests only: run Stage 2 inference without a Stage 1 checkpoint (class layer
     # initialised from the official rows, everything else official weights).
     allow_missing_stage1: bool = False
+    # GT boxes of the CARLA tables with fewer visible pixels (sum over all faces of the
+    # instance image, sample_annotation `visible_px`) are dropped from the Stage 1 targets:
+    # fully occluded agents cannot be perceived. 0 keeps every box; nuScenes rows are unaffected.
+    gt_min_visible_px: int = 1
 
 
 @dataclass(frozen=True)
@@ -76,6 +80,11 @@ class QwenDriveConfig:
     map_class_to_ours: dict[str, str]
     depth: DepthConfig
     data: DataLayoutConfig
+    # Language-model features per query (perception/llm_node_features.py, docs/llm_graph_ideas.md):
+    llm_feats_module: str = "bev_modeling"  # its forward receives img_llm_feats [N_cam, h, w, C]
+    llm_node_feat_dim: int = 128             # K: size after the fixed random projection
+    llm_node_pool_half: int = 1              # pooling window half-size in token cells (1 -> 3 x 3)
+    llm_node_seed: int = 0                   # seed of the fixed projection
 
 
 @dataclass(frozen=True)
@@ -118,6 +127,10 @@ class Stage1Config:
     lr_groups: list[LrGroupConfig]
     loss: DetLossConfig
     nuscenes_class_map: dict[str, str]
+    # Scene split (in paths.data_root): Stage 1 trains on its "train" scenes; the in-run viz
+    # scores viz_split. Cross-validation folds point these at cv<K>/fold<k>.json and "val".
+    splits_file: str = "splits.json"
+    viz_split: str = "test"
 
 
 @dataclass(frozen=True)

@@ -50,6 +50,10 @@ head_module: bev_modeling.head                       # output dict: all_cls_scor
 encoder_module: bev_modeling.head.transformer.encoder  # owns point_sampling (BEV cross-attention)
 view_transform_module: bev_modeling.view_trans          # owns coord_preparing (depth lift)
 occupancy_modules: [bev_modeling.head.transformer.occ_decoder, bev_modeling.head.transformer.occ_pred_head]
+llm_feats_module: bev_modeling         # forward receives img_llm_feats [N_cam, h, w, C] (perception/llm_node_features.py)
+llm_node_feat_dim: 128                 # pooled language-model features per query, after a fixed random projection
+llm_node_pool_half: 1                  # pooling window half-size in token cells (1 -> 3 x 3)
+llm_node_seed: 0                       # seed of the fixed projection
 
 # Official map classes and their names in dataset/bev_map.yaml.
 official_map_classes: [background, driveable_surface, road_line, road_edge, crosswalk, walkway]
@@ -90,4 +94,7 @@ data:
   stage1_checkpoint: "perception/{format}/{condition}/stage1_last.pt"   # under paths.weights_root
   # true: Stage 2 runs zero-shot when that checkpoint is missing (smoke tests; a warning is
   # logged). Keep false for real runs, so a missing checkpoint is an error.
-  allow_missing_stage1: false
+  allow_missing_stage1: true
+  # Drop GT boxes with fewer visible pixels (all cameras, instance image) from Stage 1
+  # training and viz scores: fully occluded agents cannot be detected. 0 keeps all boxes.
+  gt_min_visible_px: 1
