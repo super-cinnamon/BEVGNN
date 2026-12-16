@@ -73,6 +73,20 @@ def camera_from_view(view: Any, rig_xyz_m: tuple[float, float, float]) -> Camera
     )
 
 
+def resized_camera(camera: CameraModel, width_px: int, height_px: int) -> CameraModel:
+    """
+    The same camera after its image is resized to (width_px, height_px).
+
+    Pinhole intrinsics rows are scaled per axis (as the official apply_image_scale); an
+    equirect view only needs the new size, its angles follow from u / W and v / H.
+    """
+    K = camera.K
+    if K is not None:
+        scale = K.new_tensor([width_px / camera.width_px, height_px / camera.height_px, 1.0])
+        K = K * scale[:, None]
+    return CameraModel(camera.kind, camera.ego_from_cambody, int(width_px), int(height_px), K)
+
+
 def ego_to_body(points_ego: Tensor, camera: CameraModel) -> Tensor:
     """
     Express ego-frame points [..., 3] in the camera body frame [..., 3].

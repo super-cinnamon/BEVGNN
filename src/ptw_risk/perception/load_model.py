@@ -27,6 +27,7 @@ from ptw_risk.perception.class_head import replace_class_layers
 from ptw_risk.perception.config_schema import QwenDriveConfig
 from ptw_risk.perception.heads_config import disable_occupancy
 from ptw_risk.perception.official_projection import install_projection_routing
+from ptw_risk.perception.trainable_ops import install_trainable_ops
 
 log = get_logger(__name__)
 
@@ -118,7 +119,8 @@ def load_perception(paths: PathsConfig, cfg: QwenDriveConfig, fine_classes: list
         image_size_px: (width, height) of the format's views; None = official 896 x 512.
 
     Returns:
-        PerceptionBundle on cfg.device, occupancy disabled, projections routed.
+        PerceptionBundle on cfg.device, occupancy disabled, projections routed, custom ops
+        differentiable (trainable_ops.py).
     """
     add_official_code_to_path(paths)
     from qwen_drive_perception import QwenDrivePerception
@@ -131,6 +133,7 @@ def load_perception(paths: PathsConfig, cfg: QwenDriveConfig, fine_classes: list
     model.attach(vlm, processor)
     disable_occupancy(model, cfg)
     install_projection_routing(model, cfg)
+    install_trainable_ops()  # the release's CUDA ops are forward-only; same outputs, plus gradients
     if fine_classes is not None:
         replace_class_layers(model, fine_classes, cfg)
     model.to(cfg.device)

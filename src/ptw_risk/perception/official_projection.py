@@ -88,14 +88,15 @@ def routed_point_sampling(reference_points: Tensor, pc_range: list[float], img_m
     return torch.stack(per_batch_uv, dim=1), torch.stack(per_batch_mask, dim=1)
 
 
-def lift_frustum_to_ego(camera: CameraModel, cfg: DepthConfig) -> Tensor:
+def lift_frustum_to_ego(camera: CameraModel, cfg: DepthConfig,
+                        device: torch.device | str | None = None) -> Tensor:
     """
     Ego-frame points of a view's frustum grid.
 
     Returns:
         [W_f, H_f, D, 3] metres, ego frame.
     """
-    grid = frustum_grid(camera.width_px, camera.height_px, cfg)
+    grid = frustum_grid(camera.width_px, camera.height_px, cfg, device)
     return unproject(grid[..., 0], grid[..., 1], grid[..., 2], camera)
 
 
@@ -119,6 +120,13 @@ def voxelise(points_ego: Tensor, pc_range: list[float], voxel_size: list[float],
     return coords, inside
 
 
+def module_device(module: Any) -> torch.device:
+    """Device of a module's first parameter (CPU for a parameter-less stand-in)."""
+    params = module.parameters() if isinstance(module, nn.Module) else iter(())
+    first = next(params, None)
+    return first.device if first is not None else torch.device("cpu")
+
+
 def routed_coord_preparing(module: nn.Module, img_metas: list[dict], cfg: DepthConfig) -> tuple[Tensor, Tensor]:
     """
     Replacement for Uni3DVoxelPoolDepth.coord_preparing, through camera_models.unproject.
@@ -132,13 +140,16 @@ def routed_coord_preparing(module: nn.Module, img_metas: list[dict], cfg: DepthC
         voxel_coords: [B, N, 1, D, H_f, W_f, 4] int32, (batch, x, y, z) as in the official code.
         mask:         [B, N, 1, D, H_f, W_f] bool.
     """
+    # On the module's device, like the official frustum: the CUDA voxel pool reads these
+    # tensors' raw pointers, so CPU coordinates there are an illegal memory access.
+    device = module_device(module)
     per_batch = []
     for b, cameras in enumerate(cameras_of(img_metas)):
-        per_cam = [lift_frustum_to_ego(camera, cfg) for camera in cameras]  # each [W_f, H_f, D, 3]
+        per_cam = [lift_frustum_to_ego(camera, cfg, device) for camera in cameras]  # each [W_f, H_f, D, 3]
         per_batch.append(torch.stack(per_cam))
     points = torch.stack(per_batch)  # [B, N, W_f, H_f, D, 3]
     coords, inside = voxelise(points, module.pc_range, module.voxel_size, module.voxel_shape)
-    batch_ix = torch.arange(points.shape[0], dtype=coords.dtype).view(-1, 1, 1, 1, 1, 1).expand(*coords.shape[:-1], 1)
+    batch_ix = torch.arange(points.shape[0], dtype=coords.dtype, device=device).view(-1, 1, 1, 1, 1, 1).expand(*coords.shape[:-1], 1)
     coords = torch.cat([batch_ix, coords], dim=-1)
     # Official order after permute(0, 1, 2, 5, 4, 3, 6): [B, N, C, D, H, W, 4], C = 1 sweep.
     coords = coords.permute(0, 1, 4, 3, 2, 5).unsqueeze(2).contiguous()

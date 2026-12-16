@@ -6,13 +6,14 @@ import torch
 
 from ptw_risk.common.geometry.rotations import matrix_to_quaternion
 from ptw_risk.common.geometry.frames import R_OPTICAL_FROM_BODY
-from ptw_risk.perception.camera_models import project
+from ptw_risk.perception.camera_models import CameraModel, project, resized_camera
 from ptw_risk.perception.config_schema import load_qwen_drive_config
 from ptw_risk.perception.format_views import (make_carla_view_provider, make_nuscenes_view_provider,
-                                              map_labels_with_validity)
+                                              map_labels_with_validity, model_input_size)
 from tests.perception.helpers import FakeView
 
 LAYOUT = load_qwen_drive_config().data
+MAX_PIXELS = load_qwen_drive_config().processor_max_pixels
 
 
 def test_map_validity_bits():
@@ -27,9 +28,28 @@ def test_carla_provider_paths_and_rig():
     tables = {"sample_data": {"sd": {"sample_token": "t", "channel": "CUBE_F", "calibrated_sensor_token": "c",
                                      "filename": "samples/CUBE_F/s01__CUBE_F__000003.jpg"}},
               "calibrated_sensor": {"c": {"translation": [0.1, 0.0, 1.3]}}}
-    views = make_carla_view_provider(tables, [view], Path("/data"), LAYOUT)("t")
+    views = make_carla_view_provider(tables, [view], Path("/data"), LAYOUT, MAX_PIXELS)("t")
     assert views[0].image_path == Path("/data/formats/equirect/budget/IMG_PANORAMA/s01__CUBE_F__000003.jpg")
     assert torch.allclose(views[0].camera.ego_from_cambody[:3, 3], torch.tensor([0.1, 0.0, 1.3]))
+    # The processor snaps 2346 x 1173 to whole 32 px merge blocks under the raised pixel cap.
+    assert (views[0].camera.width_px, views[0].camera.height_px) == (2336, 1152)
+
+
+def test_model_input_size_matches_processor_grid():
+    assert model_input_size(896, 512, MAX_PIXELS) == (896, 512)
+    assert model_input_size(1106, 622, MAX_PIXELS) == (1120, 608)
+    assert model_input_size(830, 830, MAX_PIXELS) == (832, 832)
+    assert model_input_size(2346, 1173, 1638400) == (1792, 896)  # official cap
+
+
+def test_resized_pinhole_camera_keeps_angles():
+    K = torch.tensor([[400.0, 0, 415.0], [0, 400.0, 415.0], [0, 0, 1]])
+    cam = CameraModel("pinhole", torch.eye(4), 830, 830, K)
+    small = resized_camera(cam, 832, 832)
+    point = torch.tensor([[10.0, 2.0, 1.0]])
+    u0, v0, _, _ = project(point, cam)
+    u1, v1, _, _ = project(point, small)
+    assert torch.allclose(u1 / 832, u0 / 830) and torch.allclose(v1 / 832, v0 / 830)
 
 
 def test_nuscenes_provider_rescales_intrinsics():

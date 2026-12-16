@@ -28,14 +28,14 @@ def depth_meaning(camera_kind: str) -> str:
     return DEPTH_MEANING[camera_kind]
 
 
-def bin_values_m(cfg: DepthConfig) -> Tensor:
+def bin_values_m(cfg: DepthConfig, device: torch.device | str | None = None) -> Tensor:
     """
     Depth-bin values, metres, as in the official frustum (torch.arange semantics).
 
     Returns:
         [D] float32; with the default config D = 118 (1.0, 1.5, ..., 59.5).
     """
-    return torch.arange(cfg.min_m, cfg.max_m, cfg.step_m, dtype=torch.float32)
+    return torch.arange(cfg.min_m, cfg.max_m, cfg.step_m, dtype=torch.float32, device=device)
 
 
 def num_bins(cfg: DepthConfig) -> int:
@@ -43,7 +43,8 @@ def num_bins(cfg: DepthConfig) -> int:
     return int(bin_values_m(cfg).numel())
 
 
-def frustum_grid(width_px: int, height_px: int, cfg: DepthConfig) -> Tensor:
+def frustum_grid(width_px: int, height_px: int, cfg: DepthConfig,
+                 device: torch.device | str | None = None) -> Tensor:
     """
     The frustum grid of one view: one column per `pixel_stride` pixels, one slice per bin.
 
@@ -54,11 +55,12 @@ def frustum_grid(width_px: int, height_px: int, cfg: DepthConfig) -> Tensor:
     Args:
         width_px, height_px: view size, pixels.
         cfg: depth config.
+        device: where to build the grid (the view transform's device at inference).
 
     Returns:
         [W_f, H_f, D, 3] float32: (u px, v px, depth value m); u = 0, stride, 2 stride, ...
     """
-    us = torch.arange(0.0, width_px, cfg.pixel_stride, dtype=torch.float32)
-    vs = torch.arange(0.0, height_px, cfg.pixel_stride, dtype=torch.float32)
-    grid = torch.meshgrid([us, vs, bin_values_m(cfg)], indexing="ij")
+    us = torch.arange(0.0, width_px, cfg.pixel_stride, dtype=torch.float32, device=device)
+    vs = torch.arange(0.0, height_px, cfg.pixel_stride, dtype=torch.float32, device=device)
+    grid = torch.meshgrid([us, vs, bin_values_m(cfg, device)], indexing="ij")
     return torch.stack(grid, dim=-1)

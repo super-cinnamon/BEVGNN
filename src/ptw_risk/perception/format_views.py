@@ -7,8 +7,9 @@ for our CARLA formats and for nuScenes (spec §10.2 dataset.py).
 - CARLA formats: views from formats/virtual_sensors.load_views; images written by
   formats/run.py at <data_root>/<formats_subdir>/<format>/<condition>/IMG_<VIEW>/<stem>.jpg,
   where <stem> is the stem of the sample's CUBE_F file; all views share the rig centre
-  (calibrated_sensor translation of `rig_channel`). Images are already at the view size,
-  which is also the processor size of that format.
+  (calibrated_sensor translation of `rig_channel`). The official processor snaps each
+  image to whole 32 px merge blocks and caps it at its pixel limit (smart_resize), so the
+  camera model describes the image the model actually sees, not the file on disk.
 - nuScenes: the six cameras; intrinsics are rescaled to the model input size, as the
   official code folds the resize into lidar2img (geometry.apply_image_scale).
 
@@ -27,7 +28,7 @@ import torch
 from ptw_risk.common.geometry.frames import R_OPTICAL_FROM_BODY
 from ptw_risk.common.geometry.rotations import quaternion_to_matrix
 from ptw_risk.common.io.mask_io import read_mask
-from ptw_risk.perception.camera_models import CameraModel, camera_from_view
+from ptw_risk.perception.camera_models import CameraModel, camera_from_view, resized_camera
 from ptw_risk.perception.config_schema import DataLayoutConfig
 from ptw_risk.perception.dataset import ViewInput
 
@@ -50,8 +51,31 @@ def format_image_path(formats_root: Path, format_name: str, condition: str, view
     return Path(formats_root) / format_name / condition / f"IMG_{view.upper()}" / f"{stem}.jpg"
 
 
+def model_input_size(width_px: int, height_px: int, max_pixels: int) -> tuple[int, int]:
+    """
+    (width, height) the official PerceptionProcessor feeds the model for an image of this size.
+
+    Its smart_resize (factor = patch 16 x merge 2) snaps to multiples of 32 and caps the
+    pixel count at `max_pixels` (config processor_max_pixels, load_model.raise_processor_pixel_cap);
+    the ViT feature grid, hence the depth-lift frustum, follows this size.
+    """
+    from qwen_drive_perception.dataset import smart_resize
+
+    original = getattr(smart_resize, "__wrapped_original__", smart_resize)
+    height, width = original(int(height_px), int(width_px), max_pixels=int(max_pixels))
+    return int(width), int(height)
+
+
+def model_input_camera(camera: CameraModel, max_pixels: int) -> CameraModel:
+    """`camera` rescaled to the processor's input size (`model_input_size`)."""
+    width, height = model_input_size(camera.width_px, camera.height_px, max_pixels)
+    if (width, height) == (camera.width_px, camera.height_px):
+        return camera
+    return resized_camera(camera, width, height)
+
+
 def make_carla_view_provider(tables: dict[str, dict[str, dict]], views: list[Any], data_root: Path,
-                             layout: DataLayoutConfig) -> ViewProvider:
+                             layout: DataLayoutConfig, max_pixels: int) -> ViewProvider:
     """
     View provider of one CARLA format.
 
@@ -60,6 +84,7 @@ def make_carla_view_provider(tables: dict[str, dict[str, dict]], views: list[Any
         views:     formats/virtual_sensors.ViewDef list of the format and condition.
         data_root: paths.data_root.
         layout:    data layout config.
+        max_pixels: processor pixel cap (QwenDriveConfig.processor_max_pixels).
     """
     by_channel = sample_data_by_channel(tables)
     formats_root = Path(data_root) / layout.formats_subdir
@@ -69,7 +94,7 @@ def make_carla_view_provider(tables: dict[str, dict[str, dict]], views: list[Any
         stem, rig = Path(sd_row["filename"]).stem, rig_xyz_m(sd_row, tables)
         return [ViewInput(v.view, v.view_tag,
                           format_image_path(formats_root, v.format_name, layout.condition, v.view, stem),
-                          camera_from_view(v, rig)) for v in views]
+                          model_input_camera(camera_from_view(v, rig), max_pixels)) for v in views]
 
     return provide
 
