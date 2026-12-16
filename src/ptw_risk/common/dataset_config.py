@@ -78,6 +78,9 @@ class SplitsConfig:
     held_out_weathers: list[str]
     val_fraction: float
     seed: int
+    # Optional splits.json ({train, val, test}: scene names) that replaces the rule above;
+    # absolute, or relative to the repository root.
+    fixed_splits_file: str | None = None
 
 
 def load_categories(path: str = "dataset/categories.yaml") -> CategoriesConfig:

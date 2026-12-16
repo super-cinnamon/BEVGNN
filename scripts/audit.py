@@ -29,6 +29,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", default="dataset/audit.yaml", help="audit config (relative to configs/)")
     parser.add_argument("--paths", default="paths.yaml", help="paths config (relative to configs/)")
+    parser.add_argument("--splits", default="dataset/splits.yaml", help="splits config (relative to configs/)")
     parser.add_argument("--out", default=None, help="report folder (default: <runs_root>/audit)")
     parser.add_argument("--log-level", default="INFO")
     return parser.parse_args()
@@ -41,7 +42,7 @@ def main() -> None:
     paths = load_paths(args.paths)
     out_dir = Path(args.out) if args.out else paths.runs_root / REPORT_SUBDIR
     ctx = AuditContext(paths.data_root, out_dir / "evidence", load_audit_config(args.config), load_export_config(),
-                       load_categories(), load_bev_map(), load_splits())
+                       load_categories(), load_bev_map(), load_splits(args.splits))
     run_audit(ctx, out_dir)
 
 

@@ -35,8 +35,10 @@ def check_partition(scenes: list[dict], membership: dict[str, list[str]]) -> Che
 
 
 def check_held_out(ctx: AuditContext, scenes: list[dict], membership: dict[str, list[str]]) -> CheckResult:
-    """Held-out towns / weathers only in test, and test only held-out scenes."""
+    """Held-out towns / weathers only in test, and test only held-out scenes (rule-based splits only)."""
     cfg = ctx.splits
+    if cfg.fixed_splits_file:
+        return skipped(GROUP, "held_out", f"fixed splits from {cfg.fixed_splits_file}: no held-out rule")
     bad = [s["name"] for s in scenes
            if (s["town"] in cfg.held_out_towns or s["weather"] in cfg.held_out_weathers) != ("test" in membership.get(s["name"], []))]
     return ok_or(GROUP, "held_out", not bad, BLOCKER, f"leaking scenes: {first_items(bad)}" if bad else "no leakage")
