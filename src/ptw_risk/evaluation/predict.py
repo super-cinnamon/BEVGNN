@@ -4,7 +4,9 @@ predict.py
 Runs the risk model over graph batches and flattens its outputs into prediction tables
 used by the metric files:
 
-- pairs : one row per labelled edge: sample_token, sender_gt, receiver_gt, score, label
+- pairs : one row per labelled edge: sample_token, sender_gt, receiver_gt, score, label,
+          sender_ego / receiver_ego (bool) and sender_dist_m / receiver_dist_m (node distance
+          from the ego, graph positions) for the ego-centred slices (evaluation/ego_risk.py)
 - scenes: one row per graph:         scene_token, sample_token, score, label, culprit_gt
 
 Scores are sigmoid probabilities. Edges with label -1 are dropped.
@@ -45,12 +47,18 @@ def pair_rows(batch, outputs: dict) -> pd.DataFrame:
     keep = labels >= 0
     graph_of_edge = batch_vector(batch)[0].cpu()[receiver]
     samples = as_list(batch.sample_token, batch_vector(batch)[1])
+    is_ego = batch.is_ego.cpu().bool()
+    dist = torch.linalg.norm(batch.pos.cpu().float(), dim=-1)
     return pd.DataFrame({
         "sample_token": [samples[g] for g in graph_of_edge[keep].tolist()],
         "sender_gt": batch.gt_instance.cpu()[sender][keep].numpy(),
         "receiver_gt": batch.gt_instance.cpu()[receiver][keep].numpy(),
         "score": torch.sigmoid(outputs["pair_logits"].cpu()[keep]).numpy(),
         "label": labels[keep].numpy().astype(int),
+        "sender_ego": is_ego[sender][keep].numpy(),
+        "receiver_ego": is_ego[receiver][keep].numpy(),
+        "sender_dist_m": dist[sender][keep].numpy(),
+        "receiver_dist_m": dist[receiver][keep].numpy(),
     })
 
 

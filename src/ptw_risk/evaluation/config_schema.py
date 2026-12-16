@@ -51,6 +51,7 @@ class RiskMetricConfig:
     """Risk metric settings."""
 
     fixed_precisions: list[float]
+    near_ego_radii_m: tuple[float, ...] = (10.0, 20.0)  # ego-centred pair slices (evaluation/ego_risk.py)
 
 
 @dataclass(frozen=True)

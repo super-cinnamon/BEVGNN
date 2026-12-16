@@ -13,6 +13,7 @@ graph_recall:
   directed: true                 # false: an edge in either direction covers the pair
 risk:
   fixed_precisions: [0.5, 0.8, 0.9]
+  near_ego_radii_m: [10.0, 20.0]  # ego-centred pair slices: both agents within R m of the ego (ego_risk.py)
 ego:
   mask_overlap_frac: 0.5         # 2D: box covered by the ego mask above this = ego false positive
   ego_radius_m: 1.5              # 3D: predicted centre within this of the ego origin = ego false positive
