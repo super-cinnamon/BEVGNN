@@ -48,6 +48,34 @@ library in `src/ptw_risk/`. Paths come only from `configs/paths.yaml`.
 Run any script with `--help` for its arguments. CARLA generation (§5) is done separately;
 `generation/` and `scripts/generate.py` are kept only as a reference for the raw format.
 
+## Shell scripts (quick start)
+
+`scripts/shell/` wraps the steps below for a Linux machine with NVIDIA GPUs and
+[uv](https://docs.astral.sh/uv/) (no conda needed). Each script has `--help`.
+
+| Script | What it does |
+|---|---|
+| `setup.sh` | Submodules, `.venv` (main, Python 3.12) and `.venv-tracker` (Python 3.10, detectron2), tracker checkpoints, Qwen-Drive weights, CUDA ops build, tests. Safe to re-run. |
+| `prep_dataset.sh` | Import (nucarla) → export → labels → audit → formats → `scenario_types.json`, with a per-type split table. |
+| `stage1.sh` | Stage 1 perception training; publishes the checkpoint Stage 2 loads. |
+| `stage2.sh` | Stage 2 caches and graphs for all scenes, split over GPUs, skipping scenes already built (`--oracle` for ground-truth graphs). |
+| `stage3.sh` | Stage 3 GNN training, optionally followed by the benchmark. |
+| `evaluate.sh` | Benchmark report. |
+
+```bash
+scripts/shell/setup.sh
+scripts/shell/prep_dataset.sh --source <nucarla>/data/v11 --splits <dataset>/splits.json
+scripts/shell/stage1.sh --config perception/stage1.yaml --gpu 0
+scripts/shell/stage2.sh --model-version stage1_v1 --gpus "0 1" \
+    --builder graph/builder_ego.yaml --features graph/features_ego.yaml
+scripts/shell/stage3.sh --config training/stage3.yaml --heads model/heads_prior_all.yaml \
+    --benchmark eval/benchmark.yaml
+```
+
+The CUDA build settings (`CUDA_HOME`, `CC`/`CXX`, `TORCH_CUDA_ARCH_LIST`) are set in
+`scripts/shell/common.sh` and can be overridden from the environment. Logs go to
+`runs/logs/`. The wandb key is read from `WANDB_TOKEN` in `.env`.
+
 ## Running the pipeline
 
 The steps below run every stage on your own data, in order. Each step reads what the previous
