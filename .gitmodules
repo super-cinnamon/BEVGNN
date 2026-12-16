@@ -1,0 +1,6 @@
+[submodule "external/Qwen-Drive-1.0"]
+	path = external/Qwen-Drive-1.0
+	url = https://github.com/QwenLM/Qwen-Drive-1.0
+[submodule "external/360_object_tracking"]
+	path = external/360_object_tracking
+	url = https://github.com/SpaceTimeLab/360_object_tracking
