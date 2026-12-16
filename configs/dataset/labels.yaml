@@ -1,6 +1,6 @@
 # Derived-label thresholds (spec §7). Labels are recomputed by versioned scripts.
 # The `actions` list order defines action class indices everywhere (node head, metrics).
-label_version: "2.0"
+label_version: "2.1"         # 2.1: per agent-type gaps, pedestrian-pedestrian excluded, ttc_s
 actions: [moving, stopped, parked, turning, lane_change, crossing, filtering, overtaking]
 
 # --- Pair labels (labels/pair_future.py) ---------------------------------------------
@@ -17,6 +17,25 @@ risk_levels:
   - {level: 3, max_gap_m: 0.0, max_time_s: 5.0}
   - {level: 2, max_gap_m: 1.0, max_time_s: 3.0}
   - {level: 1, max_gap_m: 2.5, max_time_s: 5.0}
+
+# --- Agent-type rules of pair labels (labels/pair_types.py) ------------------------------
+# Groups of the fine classes (categories.yaml); any other class is the group "other".
+agent_groups:
+  pedestrian: [pedestrian]
+  ptw: [motorcycle, scooter, bicycle]
+  vehicle: [car, van, truck, bus]
+# Group pairs that are never risky (rows are kept with y_conflict false, risk_level 0, ttc_s NaN):
+# walkers brush past each other all the time and are not the PTW risk this project studies.
+excluded_group_pairs: [[pedestrian, pedestrian]]
+# Multiplier of conflict_gap_m and of every risk level's max_gap_m, per group pair ("a-b", any
+# order; unlisted pairs: 1.0). Cars in queues and adjacent lanes sit ~1-2 m apart without risk;
+# a PTW filtering past a car at under 1 m is exactly the risk to catch.
+gap_scale:
+  vehicle-vehicle: 0.5
+  ptw-ptw: 0.75
+  ptw-vehicle: 1.0
+  pedestrian-ptw: 1.0
+  pedestrian-vehicle: 1.0
 
 # --- Actions (labels/actions.py) -------------------------------------------------------
 # One action per instance per sample: the first entry of `action_priority` whose rule fires.

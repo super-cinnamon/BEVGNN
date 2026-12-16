@@ -86,3 +86,46 @@ def test_pair_future_near_miss_and_sensor_collision():
                            "sample_token": ["s0_4"], "participants": ["ego;car"], "source": ["script"]})
     hit = compute_pair_labels(build_scene_arrays(rows), cfg(), events)
     assert hit[hit.sample_token == "s0_0"].collision.all()
+
+
+def test_pair_types_rules():
+    from ptw_risk.labels.pair_types import pair_rules
+    cats = np.array(["car", "pedestrian", "pedestrian", "motorcycle", "van", "train"])
+    scale, excluded = pair_rules(cats, np.array([0, 1, 0, 3, 0]), np.array([4, 2, 3, 1, 5]), cfg())
+    # car-van, ped-ped, car-moto, moto-ped, car-unknown class
+    assert list(scale) == [0.5, 1.0, 1.0, 1.0, 1.0]
+    assert list(excluded) == [False, True, False, False, False]
+
+
+def test_time_to_conflict():
+    from ptw_risk.labels.pair_future import time_to_conflict
+    gaps = np.array([[3.0, 3.0, np.nan], [0.5, 2.0, np.nan], [0.2, 0.1, 0.0]])
+    ttc = time_to_conflict(gaps, np.array([0.0, 0.5, 1.0]), np.array([1.0, 0.5, 1.0]))
+    assert np.allclose(ttc, [0.5, 1.0, 1.0])
+
+
+def side_by_side(cat_a, cat_b, offset_y, size_a=(2.0, 4.0), size_b=(2.0, 4.0)):
+    """Two agents stopped side by side; centre offset `offset_y`."""
+    a_xy, a_v = straight(T, [0, 0], [0, 0])
+    b_xy, b_v = straight(T, [0, offset_y], [0, 0])
+    return build_scene_arrays(pd.concat([agent_rows("a", cat_a, T, a_xy, a_v, size_wl=size_a),
+                                         agent_rows("b", cat_b, T, b_xy, b_v, size_wl=size_b)]))
+
+
+def test_pedestrian_pairs_never_risky():
+    # Two walkers 0.2 m apart (0.5 m wide): gap 0, overlapping footprints count as a collision otherwise.
+    labels = compute_pair_labels(side_by_side("pedestrian", "pedestrian", 0.5, (0.5, 0.5), (0.5, 0.5)), cfg())
+    assert len(labels) and not labels.y_conflict.any() and (labels.risk_level == 0).all()
+    assert labels.ttc_s.isna().all()
+    # A walker as close to a car is risky.
+    labels = compute_pair_labels(side_by_side("car", "pedestrian", 1.6, (2.0, 4.0), (0.5, 0.5)), cfg())
+    assert labels.y_conflict.all() and np.allclose(labels.ttc_s, 0.0)  # gap 0.35 m from t = 0
+
+
+def test_vehicle_pairs_use_smaller_gaps():
+    # Two cars 2.8 m apart centre to centre: gap 0.8 m. Below the 1 m default, above the 0.5 m vehicle gap.
+    cars = compute_pair_labels(side_by_side("car", "car", 2.8), cfg())
+    assert not cars.y_conflict.any() and (cars.risk_level == 1).all()  # level 1: 0.8 <= 2.5 * 0.5
+    # A motorcycle at the same gap next to a car is a conflict.
+    moto = compute_pair_labels(side_by_side("car", "motorcycle", 2.2, (2.0, 4.0), (0.8, 2.0)), cfg())
+    assert np.allclose(moto.min_gap_m, 0.8) and moto.y_conflict.all() and (moto.risk_level == 2).all()

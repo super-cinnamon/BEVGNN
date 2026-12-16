@@ -25,6 +25,7 @@ AGENT_STATE_COLUMNS = [
 PAIR_LABEL_COLUMNS = [
     "scene_token", "sample_token", "sender_instance", "receiver_instance",
     "min_gap_m", "t_min_s", "dspeed_mps", "collision", "y_conflict", "risk_level", "future_complete",
+    "ttc_s",  # time until the gap first falls below the pair's conflict gap (NaN: never within the horizon)
 ]
 
 # One row per instance per sample (spec §7, actions.py).

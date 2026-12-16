@@ -9,7 +9,7 @@ Used by: every module of labels/, scripts/derive_labels.py
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ptw_risk.common.config import load_config
 
@@ -58,6 +58,10 @@ class LabelsConfig:
     risk_levels: list[RiskLevelRule]
     action_priority: list[str]
     action_rules: ActionRules
+    # Per agent-type pair rules (labels/pair_types.py). Defaults keep the old behaviour.
+    agent_groups: dict[str, list[str]] = field(default_factory=dict)
+    excluded_group_pairs: list[list[str]] = field(default_factory=list)
+    gap_scale: dict[str, float] = field(default_factory=dict)
 
 
 def load_labels_config(path: str = "dataset/labels.yaml") -> LabelsConfig:
