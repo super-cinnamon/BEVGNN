@@ -10,6 +10,8 @@ Hooks (module paths from configs/perception/qwen_drive.yaml):
     are the last layer's states, the same tensor the class / box branches read.
   - head_module output dict: all_cls_scores [L, B, Q, C + A], all_bbox_preds [L, B, Q, 10],
     seg_preds [B, M, 200, 400] (official layout, see map_layout.py).
+  - llm_feats_module input (keyword img_llm_feats [N_cam, h, w, C]): the language model's
+    hidden states at the image tokens, pooled per box by perception/llm_node_features.py.
 
 Inputs : the perception model, one forward pass per frame
 Outputs: FrameQueries (NumPy, ego frame)
@@ -37,7 +39,8 @@ class QueryTap:
     Holds the hook handles and the last captured tensors.
 
     Attributes:
-        captured: "states" [L, Q, B, D] and "head" (official output dict) of the last forward.
+        captured: "states" [L, Q, B, D], "head" (official output dict) and "llm" (img_llm_feats,
+                  when the llm_feats_module hook fires) of the last forward.
         handles:  torch hook handles (removed by `remove`).
         detach:   False during training, so losses can back-propagate through the head.
     """
@@ -78,6 +81,18 @@ def install_query_tap(model: nn.Module, cfg: QwenDriveConfig, detach: bool = Tru
 
     tap.handles.append(get_module(model, cfg.decoder_module).register_forward_hook(on_decoder))
     tap.handles.append(get_module(model, cfg.head_module).register_forward_hook(on_head))
+
+    def on_llm_feats(module: nn.Module, args: Any, kwargs: dict) -> None:
+        feats = kwargs.get("img_llm_feats", args[1] if len(args) > 1 else None)
+        if feats is not None:
+            tap.captured["llm"] = feats.detach()
+
+    try:
+        llm_module = get_module(model, cfg.llm_feats_module)
+    except (AttributeError, KeyError, IndexError, TypeError):  # model without that module: no LLM features
+        llm_module = None
+    if llm_module is not None:
+        tap.handles.append(llm_module.register_forward_pre_hook(on_llm_feats, with_kwargs=True))
     return tap
 
 

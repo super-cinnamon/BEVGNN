@@ -43,6 +43,7 @@ class InferenceContext:
     cfg: QwenDriveConfig
     num_classes: int
     map_classes: list[str]
+    llm_projection: Any = None  # [C, K] fixed projection, built on the first frame (llm_node_features.py)
 
 
 _CONTEXTS: dict[str, InferenceContext] = {}
@@ -85,7 +86,7 @@ def build_inference_context(format_name: str) -> InferenceContext:
     load_stage1_weights(bundle.model, stage1_checkpoint_path(paths, cfg, format_name), cfg.data.allow_missing_stage1)
     bundle.model.eval()
     tables = load_tables(Path(paths.data_root) / cfg.data.carla_tables_subdir)
-    provider = make_carla_view_provider(tables, views, paths.data_root, cfg.data)
+    provider = make_carla_view_provider(tables, views, paths.data_root, cfg.data, cfg.processor_max_pixels)
     return InferenceContext(bundle, install_query_tap(bundle.model, cfg), provider, cfg, len(classes),
                             load_bev_map().classes)
 
@@ -113,5 +114,16 @@ def extract_sample_queries(format_name: str, scene_name: str, sample_token: str)
                           None)
     inputs, img_metas = frame_inputs(ctx.bundle, sample, ctx.cfg, ctx.cfg.device)
     log.debug("perception %s / %s / %s", format_name, scene_name, sample_token)
-    return extract_frame_queries(lambda: ctx.bundle.model.infer(inputs, img_metas), ctx.tap, sample_token,
-                                 ctx.num_classes, ctx.map_classes, ctx.cfg)
+    frame = extract_frame_queries(lambda: ctx.bundle.model.infer(inputs, img_metas), ctx.tap, sample_token,
+                                  ctx.num_classes, ctx.map_classes, ctx.cfg)
+    grid = ctx.tap.captured.get("llm")
+    if grid is not None:
+        from ptw_risk.perception.llm_node_features import fixed_projection, pool_llm_features
+
+        if grid.dim() == 5:  # [B, N, h, w, C]
+            grid = grid[0]
+        if ctx.llm_projection is None:
+            ctx.llm_projection = fixed_projection(grid.shape[-1], ctx.cfg.llm_node_feat_dim, ctx.cfg.llm_node_seed)
+        frame.llm_feats = pool_llm_features(frame.boxes, [v.camera for v in sample.views], grid,
+                                            ctx.llm_projection, ctx.cfg.llm_node_pool_half)
+    return frame

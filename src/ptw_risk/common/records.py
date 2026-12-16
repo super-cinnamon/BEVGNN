@@ -36,6 +36,8 @@ class FrameQueries:
         class_logits: [Q, C] fine-class logits (C from dataset/categories.yaml).
         conf:         [Q] detection confidence in [0, 1].
         map_probs:    [M, H, W] BEV map-class probabilities (dataset/bev_map.yaml grid).
+        llm_feats:    [Q, K] pooled language-model features per query (perception/llm_node_features.py),
+                      or None when not extracted.
     """
 
     sample_token: str
@@ -44,6 +46,7 @@ class FrameQueries:
     class_logits: np.ndarray
     conf: np.ndarray
     map_probs: np.ndarray
+    llm_feats: np.ndarray | None = None
 
     def yaw_rad(self) -> np.ndarray:
         """[Q] box headings, radians, ego frame."""
@@ -52,4 +55,5 @@ class FrameQueries:
     def select(self, keep: np.ndarray) -> "FrameQueries":
         """Return a copy keeping only queries where the [Q] bool mask `keep` is True."""
         return FrameQueries(self.sample_token, self.queries[keep], self.boxes[keep],
-                            self.class_logits[keep], self.conf[keep], self.map_probs)
+                            self.class_logits[keep], self.conf[keep], self.map_probs,
+                            None if self.llm_feats is None else self.llm_feats[keep])
