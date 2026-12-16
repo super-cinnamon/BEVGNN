@@ -60,6 +60,12 @@ class LossConfig:
     uncertainty_weighting: bool
     init_log_var: float
     fixed_weights: dict[str, float]
+    # Ego-centred pair weighting (1.0 = off): the pair loss is a weighted mean, an edge touching
+    # the ego counts ego_pair_weight, an edge with both nodes within near_radius_m of the ego
+    # counts near_pair_weight (the larger applies when both hold).
+    ego_pair_weight: float = 1.0
+    near_pair_weight: float = 1.0
+    near_radius_m: float = 20.0
 
 
 @dataclass(frozen=True)
@@ -70,6 +76,11 @@ class HeadsConfig:
     edge_hidden_dim: int
     no_edge_scene_logit: float
     loss: LossConfig
+    separate_ego_head: bool = False  # edges touching the ego get their own pair head (risk_model.py)
+    # Physics prior (physics_prior.py): which edges are scored as prior + bounded correction.
+    physics_prior: Literal["none", "ego", "all"] = "none"
+    prior_max_correction: float = 2.0  # c: the learned part moves the logit by at most c
+    prior_horizon_s: float = 5.0       # closest-approach horizon (graph features horizon_s)
 
 
 def load_gnn_config(path: str = "model/gnn.yaml") -> GnnConfig:

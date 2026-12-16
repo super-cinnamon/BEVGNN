@@ -64,6 +64,12 @@ class Stage3Config:
     ablation: AblationConfig
     optimizer: OptimizerConfig
     loop: LoopConfig
+    # Which pairs Stage 3 learns (pair loss) — the graph keeps every agent as context either way:
+    # "all" every labelled edge; "ego_ring" edges touching the ego plus edges whose two agents are
+    # both within pair_scope_radius_m of the ego (the ring the ego-centred builder links to the ego).
+    # Validation reports the same slice as val_ego_ring_<R>m_pair_ap (evaluation/ego_risk.py).
+    pair_scope: Literal["all", "ego_ring"] = "all"
+    pair_scope_radius_m: float = 20.0
 
 
 @dataclass(frozen=True)

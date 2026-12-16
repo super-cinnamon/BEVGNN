@@ -1,0 +1,15 @@
+# Heads and losses (spec §15) with the physics prior on ego pairs (physics_prior.py), tight correction (1 logit).
+node_hidden_dim: 64
+edge_hidden_dim: 64
+no_edge_scene_logit: -10.0     # scene logit for a graph with no edge into the ego
+physics_prior: ego               # none | ego | all: edges scored as closest-approach prior + bounded correction
+prior_max_correction: 1.0     # the learned part moves a prior-scored logit by at most this
+prior_horizon_s: 5.0          # closest-approach horizon (graph/features.yaml horizon_s)
+loss:
+  pair_loss: focal             # focal | weighted_bce (pairs are ~0.6-0.9% positive)
+  focal_alpha: 0.75            # weight of the positive class in the focal loss
+  focal_gamma: 2.0
+  pos_weight: 100.0            # used by weighted_bce
+  uncertainty_weighting: true  # sum_k exp(-s_k) L_k + s_k (Kendall et al., CVPR 2018)
+  init_log_var: 0.0
+  fixed_weights: {action: 1.0, pair: 1.0, scene: 1.0}   # used when uncertainty_weighting is false

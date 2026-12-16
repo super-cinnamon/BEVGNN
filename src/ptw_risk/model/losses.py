@@ -33,9 +33,16 @@ def action_loss(node_logits: Tensor, y_action: Tensor) -> Tensor:
     return F.cross_entropy(node_logits[valid], y_action[valid])
 
 
-def focal_loss(logits: Tensor, targets: Tensor, alpha: float, gamma: float) -> Tensor:
+def weighted_mean(values: Tensor, weights: Tensor | None) -> Tensor:
+    """Mean of `values`, weighted when `weights` is given."""
+    if weights is None:
+        return values.mean()
+    return (values * weights).sum() / weights.sum().clamp(min=1e-12)
+
+
+def focal_loss(logits: Tensor, targets: Tensor, alpha: float, gamma: float, weights: Tensor | None = None) -> Tensor:
     """
-    Mean sigmoid focal loss.
+    Mean (or `weights`-weighted mean) sigmoid focal loss.
 
     FL = -alpha_t (1 - p_t)^gamma log(p_t), alpha_t = alpha for positives, 1 - alpha otherwise.
 
@@ -48,19 +55,55 @@ def focal_loss(logits: Tensor, targets: Tensor, alpha: float, gamma: float) -> T
     prob = torch.sigmoid(logits)
     p_t = prob * targets + (1 - prob) * (1 - targets)
     alpha_t = alpha * targets + (1 - alpha) * (1 - targets)
-    return (alpha_t * (1 - p_t) ** gamma * bce).mean()
+    return weighted_mean(alpha_t * (1 - p_t) ** gamma * bce, weights)
 
 
-def pair_loss(pair_logits: Tensor, y_pair: Tensor, cfg: LossConfig) -> Tensor:
-    """Pair loss over edges with a valid label (focal or weighted BCE, from config)."""
+def ego_pair_weights(batch, cfg: LossConfig) -> Tensor | None:
+    """
+    [E] per-edge weights of the ego-centred weighting (None when it is off): ego_pair_weight
+    for edges touching the ego, near_pair_weight for edges with both nodes within
+    near_radius_m of the ego (graph positions, ego frame), the larger when both hold, else 1.
+    """
+    if cfg.ego_pair_weight == 1.0 and cfg.near_pair_weight == 1.0:
+        return None
+    sender, receiver = batch.edge_index
+    is_ego = batch.is_ego.bool()
+    near = torch.linalg.norm(batch.pos.float(), dim=-1) <= cfg.near_radius_m
+    weights = torch.ones(sender.shape[0], device=batch.pos.device)
+    weights = torch.where(near[sender] & near[receiver], torch.full_like(weights, cfg.near_pair_weight), weights)
+    ego_edge = is_ego[sender] | is_ego[receiver]
+    return torch.where(ego_edge, torch.maximum(weights, torch.full_like(weights, cfg.ego_pair_weight)), weights)
+
+
+def ego_ring_mask(batch, radius_m: float) -> Tensor:
+    """
+    [E] True for edges in the ego ring: touching the ego, or with both nodes within radius_m
+    of the ego (graph positions, ego frame). Same slice as evaluation/ego_risk.py ego_ring_<R>m.
+    """
+    sender, receiver = batch.edge_index
+    is_ego = batch.is_ego.bool()
+    near = torch.linalg.norm(batch.pos[:, :2].float(), dim=-1) <= radius_m
+    return is_ego[sender] | is_ego[receiver] | (near[sender] & near[receiver])
+
+
+def pair_loss(pair_logits: Tensor, y_pair: Tensor, cfg: LossConfig, weights: Tensor | None = None,
+              scope: Tensor | None = None) -> Tensor:
+    """
+    Pair loss over edges with a valid label (focal or weighted BCE, from config), optionally per-edge
+    weighted and restricted to the edges where `scope` [E] is True.
+    """
     valid = y_pair != IGNORE
+    if scope is not None:
+        valid = valid & scope
     if not valid.any():
         return pair_logits.sum() * 0.0
     logits, targets = pair_logits[valid], y_pair[valid].float()
+    w = None if weights is None else weights[valid]
     if cfg.pair_loss == "focal":
-        return focal_loss(logits, targets, cfg.focal_alpha, cfg.focal_gamma)
+        return focal_loss(logits, targets, cfg.focal_alpha, cfg.focal_gamma, w)
     pos_weight = torch.tensor(cfg.pos_weight, device=logits.device)
-    return F.binary_cross_entropy_with_logits(logits, targets, pos_weight=pos_weight)
+    bce = F.binary_cross_entropy_with_logits(logits, targets, pos_weight=pos_weight, reduction="none")
+    return weighted_mean(bce, w)
 
 
 def scene_loss(scene_logit: Tensor, y_scene: Tensor) -> Tensor:
@@ -89,9 +132,11 @@ class UncertaintyWeighting(nn.Module):
 class RiskLoss(nn.Module):
     """All risk-model losses and their combination."""
 
-    def __init__(self, cfg: LossConfig) -> None:
+    def __init__(self, cfg: LossConfig, ego_ring_radius_m: float | None = None) -> None:
+        """ego_ring_radius_m: when set, the pair loss covers only ego-ring edges (ego_ring_mask)."""
         super().__init__()
         self.cfg = cfg
+        self.ego_ring_radius_m = ego_ring_radius_m
         self.weighting = UncertaintyWeighting(TASKS, cfg.init_log_var) if cfg.uncertainty_weighting else None
 
     def forward(self, outputs: dict[str, Tensor], batch) -> dict[str, Tensor]:
@@ -105,7 +150,8 @@ class RiskLoss(nn.Module):
         """
         losses = {
             "action": action_loss(outputs["node_logits"], batch.y_action),
-            "pair": pair_loss(outputs["pair_logits"], batch.y_pair, self.cfg),
+            "pair": pair_loss(outputs["pair_logits"], batch.y_pair, self.cfg, ego_pair_weights(batch, self.cfg),
+                              None if self.ego_ring_radius_m is None else ego_ring_mask(batch, self.ego_ring_radius_m)),
             "scene": scene_loss(outputs["scene_logit"], batch.y_scene),
         }
         losses["total"] = self.combine(losses)

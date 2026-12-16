@@ -9,7 +9,7 @@ forward(data) returns a dict:
 
 Inputs : PyG Data / Batch with x_hist [N, T, F], edge_index [2, E], edge_attr [E, 13],
          conf [N], is_ego [N] (or ego_idx), batch / ptr when batched; pos, heading for the
-         categorical-edge baseline
+         categorical-edge baseline; pos, vel for the physics prior (physics_prior.py)
 Outputs: dict of tensors (above)
 Used by: training/, evaluation/
 """
@@ -25,6 +25,7 @@ from ptw_risk.model.config_schema import GnnConfig, HeadsConfig
 from ptw_risk.model.gnn import Gnn
 from ptw_risk.model.heads import EdgeHead, NodeHead, ego_mask_from_index, scene_risk
 from ptw_risk.model.history_encoder import HistoryEncoder
+from ptw_risk.model.physics_prior import PhysicsPrior, combine_with_prior
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,10 @@ class RiskModel(nn.Module):
         self.gnn = Gnn(gnn_cfg, edge_dim)
         self.node_head = NodeHead(d, heads_cfg.node_hidden_dim, dims.num_classes)
         self.edge_head = EdgeHead(d, edge_dim, heads_cfg.edge_hidden_dim)
+        # Pairs with the ego follow other cues than agent-agent pairs (the rider closing in on
+        # traffic ahead); with separate_ego_head they are scored by their own head.
+        self.ego_edge_head = EdgeHead(d, edge_dim, heads_cfg.edge_hidden_dim) if heads_cfg.separate_ego_head else None
+        self.prior = PhysicsPrior(heads_cfg.prior_horizon_s) if heads_cfg.physics_prior != "none" else None
 
     def forward(self, data) -> dict[str, Tensor]:
         """Run the model on a PyG Data or Batch; see module docstring for outputs."""
@@ -56,11 +61,27 @@ class RiskModel(nn.Module):
         h = self.history_encoder(data.x_hist)                              # [N, d]
         h = self.message_passing(h, data.edge_index, edge_attr, data.conf)
         pair_logits = self.edge_head(h, data.edge_index, edge_attr)        # [E]
+        if self.ego_edge_head is not None:
+            is_ego = ego_mask(data)
+            ego_edge = is_ego[data.edge_index[0]] | is_ego[data.edge_index[1]]
+            pair_logits = torch.where(ego_edge, self.ego_edge_head(h, data.edge_index, edge_attr), pair_logits)
+        if self.prior is not None:
+            pair_logits = self.apply_prior(data, pair_logits)
         batch, num_graphs = batch_vector(data)
         scene_logit, culprit = scene_risk(pair_logits, data.edge_index, ego_mask(data), batch,
                                           num_graphs, self.heads_cfg.no_edge_scene_logit)
         return {"node_logits": self.node_head(h), "pair_logits": pair_logits,
                 "scene_logit": scene_logit, "culprit": culprit, "node_emb": h}
+
+    def apply_prior(self, data, pair_logits: Tensor) -> Tensor:
+        """Prior + bounded correction on the configured edges (all, or those touching the ego)."""
+        prior = self.prior(data.pos, data.vel, data.edge_index)
+        combined = combine_with_prior(prior, pair_logits, self.heads_cfg.prior_max_correction)
+        if self.heads_cfg.physics_prior == "all":
+            return combined
+        is_ego = ego_mask(data)
+        ego_edge = is_ego[data.edge_index[0]] | is_ego[data.edge_index[1]]
+        return torch.where(ego_edge, combined, pair_logits)
 
     def edge_features(self, data) -> Tensor:
         """Continuous edge features, or categorical ones for the roadscene2vec baseline."""
