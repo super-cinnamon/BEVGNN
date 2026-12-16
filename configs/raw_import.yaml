@@ -1,0 +1,27 @@
+# Import of nucarla raw scenes into this project's raw layout (common/raw_format.py).
+# nucarla writes <source_root>/scenes/<scene>/{meta.json, frames.jsonl, events.json,
+# carla_recorder.log, <rig>/<CAM>/{rgb,inst}/<idx:06d>.*} and <source_root>/maps/<town>.xodr.
+# Images, masks, recorder log and maps are symlinked, not copied.
+source_rig: dash360
+# nucarla camera folder -> cube face letter of common/raw_format.py CUBE_FACES.
+face_folders:
+  F: CAM_CUBE_FRONT
+  R: CAM_CUBE_RIGHT
+  B: CAM_CUBE_BACK
+  L: CAM_CUBE_LEFT
+  U: CAM_CUBE_UP
+  D: CAM_CUBE_DOWN
+rgb_subdir: rgb
+inst_subdir: inst
+# nucarla actor role -> raw role (common/raw_format.py ACTOR_ROLES).
+role_map:
+  walker: walker
+  background: background
+  parked: parked
+  adversary: scenario
+  scenario: scenario   # newer generator versions
+  ego: ego
+  other: background    # recorder default when an actor has no role (nucarla/recorder.py)
+# time_of_day is "night" when the sun is below this altitude (weather_params.sun_altitude_angle).
+night_sun_altitude_deg: 0.0
+event_source: script
