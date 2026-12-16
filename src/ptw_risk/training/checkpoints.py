@@ -35,6 +35,9 @@ def save_checkpoint(path: str | Path, model: nn.Module, optimizer: torch.optim.O
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     state = {"model": model.state_dict(), "epoch": epoch, "metrics": dict(metrics),
              "optimizer": optimizer.state_dict() if optimizer is not None else None}
+    # Unlink first: a kept copy may be a hard link to this file (perception/run_stage1.py
+    # publish_checkpoint), and writing in place would overwrite it too.
+    Path(path).unlink(missing_ok=True)
     torch.save(state, path)
     log.info("saved checkpoint %s (epoch %d)", path, epoch)
 

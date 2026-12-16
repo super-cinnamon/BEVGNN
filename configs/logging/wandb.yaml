@@ -1,0 +1,10 @@
+# Weights & Biases tracking of training runs (common/experiment_log.py).
+# The API key is read from the environment variable `token_env_var`, loaded from the
+# repository's `dotenv_file` (never commit that file).
+enabled: true
+project: bevgnn
+entity: null                 # null = the account's default entity
+mode: online                 # online | offline | disabled
+token_env_var: WANDB_TOKEN
+dotenv_file: .env
+tags: []
