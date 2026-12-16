@@ -81,7 +81,14 @@ def all_mask(dist_m: Tensor, cfg: BuilderConfig) -> Tensor:
     return (dist_m <= cfg.all_pairs_max_m) & off_diagonal(len(dist_m))
 
 
-def select_edges(pos_m: Tensor, vel_mps: Tensor, cfg: BuilderConfig, horizon_s: float) -> Tensor:
+def ego_mask(dist_m: Tensor, is_ego: Tensor, radius_m: float) -> Tensor:
+    """[N, N] pairs between the ego and any agent within radius_m (both directions)."""
+    near = dist_m <= radius_m
+    return (is_ego[:, None] | is_ego[None, :]) & near & off_diagonal(len(dist_m))
+
+
+def select_edges(pos_m: Tensor, vel_mps: Tensor, cfg: BuilderConfig, horizon_s: float,
+                 is_ego: Tensor | None = None) -> Tensor:
     """
     Edge index of the configured rule.
 
@@ -90,6 +97,7 @@ def select_edges(pos_m: Tensor, vel_mps: Tensor, cfg: BuilderConfig, horizon_s: 
         vel_mps:   [N, 2] ego frame, m/s.
         cfg:       builder config (edge_rule, thresholds, directed).
         horizon_s: T_h (features.yaml: horizon_s).
+        is_ego:    [N] bool, needed when cfg.ego_edge_radius_m is set (ego edges added to the rule's).
 
     Returns:
         edge_index [2, E] long. With directed = false only sender < receiver is kept
@@ -105,6 +113,8 @@ def select_edges(pos_m: Tensor, vel_mps: Tensor, cfg: BuilderConfig, horizon_s: 
         mask = future_closeness_mask(rel_pos_m, rel_vel_mps, cfg, horizon_s)
     else:
         mask = all_mask(dist_m, cfg)
+    if cfg.ego_edge_radius_m is not None and is_ego is not None:
+        mask = mask | ego_mask(dist_m, is_ego.bool(), cfg.ego_edge_radius_m)
     if not cfg.directed:
         mask = (mask | mask.T).tril(diagonal=-1)  # rows are receivers: keep sender j < receiver i
     return mask_to_edge_index(mask)

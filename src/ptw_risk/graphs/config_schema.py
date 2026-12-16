@@ -29,6 +29,11 @@ class BuilderConfig:
     all_pairs_max_m: float
     confidence_floor: float
     directed: bool
+    # Detection filters and ego edges (off with the defaults):
+    far_confidence_floor: float | None = None  # floor beyond near_radius_m (confidence_floor applies inside)
+    near_radius_m: float = 20.0                # where the near / far floors switch, metres from the ego
+    range_edge_m: float | None = None          # drop detections with max(|x|, |y|) >= this (boxes stuck at the range edge)
+    ego_edge_radius_m: float | None = None     # also connect the ego with every agent within this, both ways
 
 
 @dataclass(frozen=True)
@@ -66,6 +71,9 @@ class FeaturesConfig:
     ego_track_id: int
     norm: NormConfig
     kalman: KalmanConfig
+    use_ego_dynamics: bool = False  # append the rider signals (ego_node.py) to node cards
+    use_llm_features: bool = False  # append pooled language-model features (perception/llm_node_features.py)
+    llm_feat_dim: int = 128         # their size K (perception/qwen_drive.yaml llm_node_feat_dim)
 
 
 def load_builder_config(path: str = "graph/builder.yaml") -> BuilderConfig:

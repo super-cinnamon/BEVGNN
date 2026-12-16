@@ -41,6 +41,8 @@ class FrameAgents:
         is_ego:      [N] bool.
         gt_token:    [N] object, matched ground-truth instance token or "" (label transfer only).
         road_id:     [N] int, lane_id: [N] int, lane_known: [N] bool (lane_relation.py).
+        ego_dyn:     [N, 6] normalised rider signals (ego row; zeros for detections), or None.
+        llm_feat:    [N, K] pooled language-model features (zeros for the ego), or None.
     """
 
     sample_token: str
@@ -60,6 +62,8 @@ class FrameAgents:
     road_id: np.ndarray
     lane_id: np.ndarray
     lane_known: np.ndarray
+    ego_dyn: np.ndarray | None = None
+    llm_feat: np.ndarray | None = None
 
     @property
     def num_agents(self) -> int:
@@ -110,4 +114,7 @@ def select_agents(agents: FrameAgents, keep: np.ndarray) -> FrameAgents:
     per_agent = {name: getattr(agents, name)[keep] for name in (
         "track_id", "pos_m", "vel_mps", "yaw_rad", "size_wl_m", "query", "class_probs", "conf",
         "map_probs", "has_history", "is_ego", "gt_token", "road_id", "lane_id", "lane_known")}
+    for name in ("ego_dyn", "llm_feat"):
+        if getattr(agents, name) is not None:
+            per_agent[name] = getattr(agents, name)[keep]
     return replace(agents, **per_agent)

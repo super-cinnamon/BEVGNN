@@ -1,0 +1,14 @@
+# Ego-centred graph builder: builder.yaml plus detection filters and ego edges.
+# See spec §13.3 and graphs/agents_from_queries.py keep_detections, graphs/edge_rules.py ego_mask.
+edge_rule: future_closeness     # one of: radius | knn | future_closeness | all
+radius_m: 20.0                  # used by: radius
+knn_k: 2                        # used by: knn
+close_now_m: 8.0                # future_closeness: always connect if closer than this
+close_future_m: 4.0             # future_closeness: connect if closest approach below this
+all_pairs_max_m: 50.0           # used by: all
+confidence_floor: 0.2           # detections below this are dropped (within near_radius_m of the ego)
+directed: true                  # store every pair in both directions
+far_confidence_floor: 0.3       # beyond near_radius_m, detections need this confidence
+near_radius_m: 20.0             # metres from the ego where the near / far floors switch
+range_edge_m: 51.0              # drop boxes with max(|x|, |y|) >= this (stuck at the 51.2 m range edge)
+ego_edge_radius_m: 20.0         # always connect the ego with every agent within this, both ways

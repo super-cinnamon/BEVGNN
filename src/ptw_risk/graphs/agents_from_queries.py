@@ -22,7 +22,8 @@ import numpy as np
 from ptw_risk.common.geometry.bev_grid import BevGrid
 from ptw_risk.common.records import BOX_L, BOX_VX, BOX_VY, BOX_W, BOX_X, BOX_Y, FrameQueries
 from ptw_risk.graphs.config_schema import FeaturesConfig
-from ptw_risk.graphs.ego_node import EgoInputs, ego_row
+from ptw_risk.graphs.config_schema import BuilderConfig
+from ptw_risk.graphs.ego_node import EGO_DYNAMICS_DIM, EgoInputs, ego_row
 from ptw_risk.graphs.frame_agents import FrameAgents
 from ptw_risk.graphs.map_under_agent import map_probs_under_agents
 
@@ -77,11 +78,33 @@ def detection_rows(frame: FrameQueries, matches: DetectionMatches, grid: BevGrid
         "road_id": np.full(n_queries, -1),
         "lane_id": np.zeros(n_queries, int),
         "lane_known": np.zeros(n_queries, bool),
+        "ego_dyn": np.zeros((n_queries, EGO_DYNAMICS_DIM)),
     }
 
 
+def keep_detections(pos_m: np.ndarray, conf: np.ndarray, confidence_floor: float,
+                    filters: BuilderConfig | None = None) -> np.ndarray:
+    """
+    [Q] bool: detections kept as graph nodes.
+
+    confidence_floor applies everywhere unless `filters` sets far_confidence_floor, which then
+    applies beyond filters.near_radius_m of the ego; filters.range_edge_m drops boxes with
+    max(|x|, |y|) at or beyond it (regressions stuck at the edge of the detection range).
+    """
+    floor = np.full(len(conf), confidence_floor, float)
+    keep = np.ones(len(conf), bool)
+    if filters is not None:
+        if filters.far_confidence_floor is not None:
+            far = np.hypot(pos_m[:, 0], pos_m[:, 1]) > filters.near_radius_m
+            floor[far] = filters.far_confidence_floor
+        if filters.range_edge_m is not None:
+            keep &= np.abs(pos_m).max(axis=1) < filters.range_edge_m
+    return keep & (conf >= floor)
+
+
 def agents_from_queries(frame: FrameQueries, matches: DetectionMatches, ego: EgoInputs, grid: BevGrid,
-                        cfg: FeaturesConfig, confidence_floor: float) -> FrameAgents:
+                        cfg: FeaturesConfig, confidence_floor: float,
+                        filters: BuilderConfig | None = None) -> FrameAgents:
     """
     Build the FrameAgents of one sample (ego first, then kept detections).
 
@@ -92,13 +115,17 @@ def agents_from_queries(frame: FrameQueries, matches: DetectionMatches, ego: Ego
         grid:             BEV grid of frame.map_probs.
         cfg:              features config.
         confidence_floor: detections with conf below this are dropped (builder.yaml).
+        filters:          builder config with the distance-dependent floor / range-edge filter (keep_detections).
 
     Returns:
         FrameAgents with N = 1 + kept detections.
     """
     dets = detection_rows(frame, matches, grid, cfg)
-    keep = dets["conf"] >= confidence_floor
+    keep = keep_detections(dets["pos_m"], dets["conf"], confidence_floor, filters)
     ego_map = map_probs_under_agents(frame.map_probs, np.zeros((1, 2)), grid)[0]
     ego_fields = ego_row(ego, ego_map, frame.queries.shape[1], frame.class_logits.shape[1], cfg.ego_track_id)
     fields = {name: np.concatenate([ego_fields[name], dets[name][keep]]) for name in ego_fields}
+    if frame.llm_feats is not None:  # the ego has no box in its own images: zeros
+        llm = np.asarray(frame.llm_feats, np.float32)
+        fields["llm_feat"] = np.concatenate([np.zeros((1, llm.shape[1]), np.float32), llm[keep]])
     return FrameAgents(sample_token=ego.sample_token, pose_global_from_ego=ego.pose_global_from_ego, **fields)

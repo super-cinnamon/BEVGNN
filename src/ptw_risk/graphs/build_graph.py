@@ -50,7 +50,7 @@ def build_edges(agents: FrameAgents, nodes: dict[str, torch.Tensor], builder: Bu
     """
     Edge index [2, E] of the configured rule and edge features [E, 13].
     """
-    edge_index = select_edges(nodes["pos"], nodes["vel"], builder, features.horizon_s)
+    edge_index = select_edges(nodes["pos"], nodes["vel"], builder, features.horizon_s, nodes["is_ego"])
     lanes = lane_relation_onehot(agents.road_id, agents.lane_id, agents.lane_known, edge_index.numpy())
     edge_attr = edge_features(nodes["pos"], nodes["vel"], nodes["heading"], nodes["conf"], lanes, edge_index, features)
     return edge_index, edge_attr

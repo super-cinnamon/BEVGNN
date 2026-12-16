@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from ptw_risk.common.geometry.frames import global_to_ego, level_ego_pose
-from ptw_risk.graphs.ego_node import EgoInputs
+from ptw_risk.graphs.ego_node import EGO_DYNAMICS_COLUMNS, EgoInputs
 from ptw_risk.graphs.label_transfer import SampleLabels
 
 
@@ -55,8 +55,9 @@ def ego_inputs(sample_tokens: list[str], ego_state: pd.DataFrame, agent_state: p
     for token in sample_tokens:
         row, agent = ego_by_sample.loc[token], ego_agents.loc[token]
         lane = lanes.get(token, {}).get(agent["instance_token"], (None, None))
+        dynamics = np.array([float(row[c]) if c in row.index else 0.0 for c in EGO_DYNAMICS_COLUMNS])
         out.append(EgoInputs(token, ego_pose_of(row), float(row["speed_mps"]),
-                             np.array([agent["w_m"], agent["l_m"]], float), lane[0], lane[1]))
+                             np.array([agent["w_m"], agent["l_m"]], float), lane[0], lane[1], dynamics))
     return out
 
 

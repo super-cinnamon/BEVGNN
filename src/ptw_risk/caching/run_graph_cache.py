@@ -70,7 +70,8 @@ def scene_agents(inputs: SceneGraphInputs, cfg: GraphBuildConfig) -> list[FrameA
     agents = []
     for frame, match, ego in zip(inputs.frames, inputs.matches, inputs.egos):
         matches = DetectionMatches(match["track_id"], match["gt_token"])
-        sample = agents_from_queries(frame, matches, ego, cfg.grid, cfg.features, cfg.builder.confidence_floor)
+        sample = agents_from_queries(frame, matches, ego, cfg.grid, cfg.features, cfg.builder.confidence_floor,
+                                     cfg.builder)
         agents.append(attach_lanes(sample, inputs.lanes.get(ego.sample_token, {})))
     return apply_track_velocities(agents, cfg.features.kalman)
 

@@ -21,6 +21,7 @@ from ptw_risk.caching.cache_paths import (graph_cache_path, matching_cache_path,
                                           perception_cache_path, tracking_cache_path)
 from ptw_risk.caching.config_schema import CachingConfig
 from ptw_risk.caching.gt_inputs import ego_inputs, gt_samples, lane_lookup, sample_labels
+from ptw_risk.caching.oracle_inputs import oracle_scene
 from ptw_risk.caching.recall_check import check_graph_recall, graph_recall
 from ptw_risk.caching.run_graph_cache import GraphBuildConfig, SceneGraphInputs, run_graph_cache
 from ptw_risk.caching.run_matching_cache import load_matching_cache, run_matching_cache
@@ -39,13 +40,24 @@ SCENE_TABLES = ("agent_state", "ego_state", "pair_label", "action", "lane")
 
 
 @dataclass(frozen=True)
+class OracleSettings:
+    """Oracle mode (oracle_inputs.py): graphs from ground-truth agents instead of detections."""
+
+    class_names: list[str]
+    map_subdir: str
+    n_map_classes: int
+    range_m: float
+
+
+@dataclass(frozen=True)
 class Stage2Configs:
-    """Configs used by Stage 2."""
+    """Configs used by Stage 2 (`oracle` set: ground-truth graphs, no perception / tracking)."""
 
     caching: CachingConfig
     matching: MatchingConfig
     graph: GraphBuildConfig
     n_actions: int
+    oracle: OracleSettings | None = None
 
 
 def load_dataset_tables(paths: PathsConfig, scenes: list[str]) -> dict[str, pd.DataFrame]:
@@ -96,6 +108,21 @@ def graph_inputs(scene: str, fmt: str, tables: dict[str, pd.DataFrame], ctx: tup
                             sample_labels(samples, tables, cfgs.n_actions), lanes)
 
 
+def oracle_graph_inputs(scene: str, tables: dict[str, pd.DataFrame], ctx: tuple[Stage2Configs, PathsConfig]) -> SceneGraphInputs:
+    """SceneGraphInputs from ground-truth agents (oracle mode); no caches are read or written."""
+    cfgs, paths = ctx
+    samples = sample_order(tables["ego_state"])
+    lanes = lane_lookup(tables["lane"])
+    egos = ego_inputs(samples, tables["ego_state"], tables["agent_state"], lanes)
+    grid, oracle = cfgs.graph.grid, cfgs.oracle
+    frames, matches = oracle_scene(tables["agent_state"], egos, oracle.class_names, data_root=paths.data_root,
+                                   map_subdir=oracle.map_subdir, map_shape=grid.shape,
+                                   n_map_classes=oracle.n_map_classes, query_dim=cfgs.graph.features.query_dim,
+                                   range_m=oracle.range_m)
+    return SceneGraphInputs(scene_token(scene), frames, matches, egos,
+                            sample_labels(samples, tables, cfgs.n_actions), lanes)
+
+
 def run_scene(scene: str, fmt: str, runners: Runners, tables: dict[str, pd.DataFrame],
               ctx: tuple[Stage2Configs, PathsConfig]) -> dict[str, float]:
     """
@@ -113,8 +140,11 @@ def run_scene(scene: str, fmt: str, runners: Runners, tables: dict[str, pd.DataF
     """
     cfgs, paths = ctx
     own = scene_tables(tables, scene)
-    ensure_caches(scene, fmt, sample_order(own["ego_state"]), runners, ctx)
-    inputs = graph_inputs(scene, fmt, own, ctx)
+    if cfgs.oracle is not None:
+        inputs = oracle_graph_inputs(scene, own, ctx)
+    else:
+        ensure_caches(scene, fmt, sample_order(own["ego_state"]), runners, ctx)
+        inputs = graph_inputs(scene, fmt, own, ctx)
     recall = {}
     for rule in cfgs.caching.edge_rules:
         graph_cfg = replace(cfgs.graph, builder=replace(cfgs.graph.builder, edge_rule=rule))
