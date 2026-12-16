@@ -1,0 +1,33 @@
+# Stage 3, cross-validation fold 0 on ground-truth graphs (ceiling of stage3_nucarla_test1_cv5_f0).
+# Train with --heads model/heads_prior_all.yaml.
+run_name: stage3_nucarla_test1_cv5_oracle_f0
+seed: 0
+device: auto                    # auto | cpu | cuda
+# Which graph cache to read: <paths.graph_root>/<format>/<model_ver>/<edge_rule>/<scene>.pt
+format: equirect                # nuscenes6 | equirect | cube4 | wide4
+model_ver: oracle_gt_visible_ego
+edge_rule: future_closeness     # radius | knn | future_closeness | all
+splits_file: cv5/fold0.json      # in paths.data_root
+train_split: train
+val_split: val
+data_fraction: 1.0              # learning curves: 0.25 | 0.5 | 1.0 (by scene, seeded)
+batch_size: 32
+num_workers: 0
+ablation:
+  baseline: none                # none | no_edge | categorical_edge
+  with_query_vectors: false     # oracle nodes have no query vectors (zeros)
+  query_slice: [0, 256]         # [start, stop) of the query vector in the node card (graphs/node_input.py)
+optimizer:
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+loop:
+  max_epochs: 50
+  patience: 8                   # epochs without improvement before stopping
+  monitor: val_ego_ring_20m_pair_ap  # ego edges + pairs within 20 m of the ego (pair_scope); early stopping and best checkpoint
+  mode: max
+  grad_clip_norm: 5.0
+  log_every_steps: 50
+# Learn only the pairs that matter to the rider (user, 2026-12-16): edges touching the ego plus
+# pairs of agents both within 20 m of it; other agents stay in the graph as context.
+pair_scope: ego_ring
+pair_scope_radius_m: 20.0

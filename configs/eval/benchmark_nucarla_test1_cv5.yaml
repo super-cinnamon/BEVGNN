@@ -1,0 +1,21 @@
+# 5-fold cross-validation on nuCARLA test data (scripts/make_cv_splits.py, data_root/cv5), scored on
+# the fixed test split (Town05, night_rain, morning_fog): per fold, Stage 3 on perception graphs
+# from that fold's Stage 1 model (cv5_f<k>) and on ground-truth graphs (ceiling).
+split: test
+splits_file: splits.json                 # in paths.data_root; the test scenes of every cv5 fold
+scenario_types_file: scenario_types.json
+edge_rule: future_closeness
+batch_size: 64
+device: auto
+report_dir: benchmark_nucarla_test1_cv5  # in paths.runs_root
+entries:
+  - {format: equirect, condition: matched_budget, model_ver: cv5_f0, run_name: stage3_nucarla_test1_cv5_f0}
+  - {format: equirect, condition: matched_budget, model_ver: cv5_f1, run_name: stage3_nucarla_test1_cv5_f1}
+  - {format: equirect, condition: matched_budget, model_ver: cv5_f2, run_name: stage3_nucarla_test1_cv5_f2}
+  - {format: equirect, condition: matched_budget, model_ver: cv5_f3, run_name: stage3_nucarla_test1_cv5_f3}
+  - {format: equirect, condition: matched_budget, model_ver: cv5_f4, run_name: stage3_nucarla_test1_cv5_f4}
+  - {format: equirect, condition: matched_budget, model_ver: oracle_gt_visible_ego, run_name: stage3_nucarla_test1_cv5_oracle_f0}
+  - {format: equirect, condition: matched_budget, model_ver: oracle_gt_visible_ego, run_name: stage3_nucarla_test1_cv5_oracle_f1}
+  - {format: equirect, condition: matched_budget, model_ver: oracle_gt_visible_ego, run_name: stage3_nucarla_test1_cv5_oracle_f2}
+  - {format: equirect, condition: matched_budget, model_ver: oracle_gt_visible_ego, run_name: stage3_nucarla_test1_cv5_oracle_f3}
+  - {format: equirect, condition: matched_budget, model_ver: oracle_gt_visible_ego, run_name: stage3_nucarla_test1_cv5_oracle_f4}
